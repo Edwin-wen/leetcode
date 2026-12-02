@@ -1,3 +1,22 @@
+// ============================================================================
+// 116. 填充每个节点的下一个右侧节点指针 - 方法二（TS 实现）：自右向左的 BFS 层序串联
+//
+// 【算法思路】
+// 本 TypeScript 实现采用从右到左的广度优先搜索（BFS）逆序串联每层节点：
+// 1. 维护指针 pre 表示同一层中当前节点右侧的相邻节点（每层初始为 null）；
+// 2. 每次先将右孩子、再将左孩子压入队列，从而保证下一层出队顺序严格从右到左；
+// 3. 出队节点时直接令 node.next = pre，并更新 pre = node。
+//
+// 【图示推演】
+// 以 [1, 2, 3, 4, 5, 6, 7] 为例：
+//   第 1 层出队顺序：[1]           -> 1.next = null，入队 3, 2
+//   第 2 层出队顺序：[3, 2]        -> 3.next = null, 2.next = 3，入队 7, 6, 5, 4
+//   第 3 层出队顺序：[7, 6, 5, 4]  -> 7->null, 6->7, 5->6, 4->5
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点仅入队、出队一次；空间复杂度：O(n)，队列最多存储一层节点。
+// ============================================================================
+
 /**
  * Definition for Node.
  * class Node {
@@ -21,12 +40,15 @@ function connect(root: Node | null): Node | null {
     const queue = [root];
     while (queue.length !== 0) {
         const n = queue.length;
+        // pre 记录当前层右侧已处理节点，每层最右节点的 next 为 null
         let pre = null;
         for (let i = 0; i < n; i++) {
             const node = queue.shift();
+            // 由于从右向左遍历，直接将当前节点指向右侧前驱 pre
             node.next = pre;
             pre = node;
             const { left, right } = node;
+            // 先压入 right 再压入 left，保证下一层从右到左出队
             left && queue.push(right, left);
         }
     }

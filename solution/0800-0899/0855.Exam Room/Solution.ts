@@ -1,3 +1,26 @@
+// ============================================================================
+// 855. 考场就座 - 方法一：有序集合 + 哈希表
+// 【算法思路】
+// 用区间 (l, r) 表示座位 l 与 r 之间（不含端点）的连续空座位，利用虚拟边界 -1 和 n 统一处理首尾端点的空段，初始插入 (-1, n)。
+// 将所有空区间存入有序集合，排序关键字为「入座该区间能得到的最大最近距离」降序、其次「区间左端点 l」升序（距离相同时取编号更小座位）。
+// seat() 取出最优区间 (l, r) 计算落座位置 p，删除旧区间并分裂为 (l, p) 与 (p, r)；leave(p) 借助哈希表 left[p]、right[p] 查出左右相邻已坐座位 l、r，删除 (l, p) 和 (p, r) 并合并回 (l, r)。
+//
+// 【图示推演】
+// n = 10, 初始区间集合: {(-1, 10)}
+// seat(): 取 (-1, 10) ─> 坐 p=0 ─> 分裂为 (-1, 0), (0, 10) ─> 返回 0
+// seat(): 最优 (0, 10) ─> 坐 p=9 ─> 分裂为 (0, 9), (9, 10) ─> 返回 9
+// seat(): 最优 (0, 9)  ─> 坐 p=4 ─> 分裂为 (0, 4), (4, 9) ─> 返回 4
+// seat(): (0,4) 与 (4,9) 距离均为 2，取左端点更小的 (0,4) ─> 坐 p=2 ─> 返回 2
+// leave(4): left[4]=2, right[4]=9 ─> 删 (2,4),(4,9) 合并为 (2,9)
+//
+// 【复杂度分析】
+// 时间复杂度：单次 seat() 与 leave(p) 均为 O(log S)，其中 S 为当前已就座人数。
+// 空间复杂度：O(S)，有序集合与哈希表最多存储与学生数同阶的区间。
+//
+// 【语言实现说明】
+// TypeScript 标准库无有序集合，文件内自行实现红黑树 RBTree 与 TreeSet 来维护空座位区间。
+// ============================================================================
+
 class ExamRoom {
     private ts: TreeSet<number[]> = new TreeSet<number[]>((a, b) => {
         const d1 = this.dist(a),
@@ -14,6 +37,7 @@ class ExamRoom {
     }
 
     seat(): number {
+        // 从红黑树封装的 TreeSet 中取出最优空段并计算落座编号 p
         const s = this.ts.first();
         let p = Math.floor((s[0] + s[1]) / 2);
         if (s[0] === -1) {
@@ -28,6 +52,7 @@ class ExamRoom {
     }
 
     leave(p: number): void {
+        // 利用 left/right 哈希表在 O(1) 定位两侧相邻端点并合并区间
         const l = this.left.get(p)!;
         const r = this.right.get(p)!;
         this.del([l, p]);
@@ -37,6 +62,7 @@ class ExamRoom {
 
     private dist(s: number[]): number {
         const [l, r] = s;
+        // 区分首尾虚拟边界区间与中间双端封闭区间的最近距离计算
         return l === -1 || r === this.n ? r - l - 1 : Math.floor((r - l) / 2);
     }
 
@@ -136,6 +162,7 @@ class RBTree<T> {
         p2.data = tmp;
     }
 
+    // 红黑树插入后通过变色与左右旋转恢复平衡性质
     fixAfterInsert(pt: RBTreeNode<T>): void {
         let parent = null;
         let grandParent = null;
@@ -294,6 +321,7 @@ class RBTree<T> {
         }
     }
 
+    // 红黑树删除节点后处理双黑冲突以维持黑高一致
     fixDoubleBlack(x: RBTreeNode<T>): void {
         if (x === this.root) return; // Reached root
 

@@ -1,3 +1,16 @@
+// ============================================================================
+// 965. 单值二叉树 - 方法一：深度优先搜索（DFS）
+// 【算法思路】
+// 单值二叉树要求所有节点的值都与根节点值 x 相同。
+// 先记录根节点的值 x = root.val，再通过 DFS 遍历整棵树：若当前节点为空则返回 true；否则检查当前节点值是否等于 x，并递归检验左右子树是否均为单值二叉树。
+// 【图示推演】
+// 例：root = [2, 2, 2, 5, 2]，记录 x = 2
+// 访问根 2 == 2 -> 左子 2 == 2 -> 左孙 5 != 2（返回 false）
+// 逻辑与短路向上返回 false。
+// 【复杂度分析】
+// 时间复杂度：O(n)，最多访问每个节点一次。空间复杂度：O(h)，h 为二叉树高度（递归栈空间）。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -7,12 +20,15 @@
  * }
  */
 func isUnivalTree(root *TreeNode) bool {
+	// 记录根节点值 x
 	x := root.Val
 	var dfs func(*TreeNode) bool
 	dfs = func(root *TreeNode) bool {
+		// 空节点直接返回 true
 		if root == nil {
 			return true
 		}
+		// 当前节点值等于 x 且左右子树递归均为单值
 		return root.Val == x && dfs(root.Left) && dfs(root.Right)
 	}
 	return dfs(root)

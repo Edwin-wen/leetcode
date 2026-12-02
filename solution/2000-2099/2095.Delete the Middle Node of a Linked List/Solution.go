@@ -1,3 +1,23 @@
+// ============================================================================
+// 2095. 删除链表的中间节点 - 方法一：快慢指针
+//
+// 【算法思路】
+// 1. 要删除下标为 floor(n / 2) 的中间节点，需要定位到它的前驱节点。引入虚拟头节点 dummy 指向 head，可统一处理链表长度为 1（删除头节点）的边界情况。
+// 2. 令 slow 从 dummy 出发，fast 从 head 出发，每次 slow 走 1 步、fast 走 2 步；当 fast 为空或 fast.next 为空时循环终止，此时 slow 恰好停在中间节点的前驱，执行 slow.next = slow.next.next 即可删除中间节点。
+//
+// 【图示推演】
+// 链表: dummy -> 1 -> 3 -> 4 -> 7 -> 1 -> 2 -> 6
+//   初始: slow=dummy, fast=1
+//   步1:  slow=1,     fast=4
+//   步2:  slow=3,     fast=1(索引4)
+//   步3:  slow=4,     fast=6 (fast.next==null 停止)
+//   删除 slow.next (节点 7): 4 -> 1 -> 2 -> 6
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，其中 n 为链表长度，快慢指针一次遍历定位中间节点。
+// 空间复杂度：O(1)，仅使用常数指针变量。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * type ListNode struct {
@@ -6,11 +26,14 @@
  * }
  */
 func deleteMiddle(head *ListNode) *ListNode {
+	// 引入哑节点 dummy，使 slow 最终停在待删节点前驱
 	dummy := &ListNode{Val: 0, Next: head}
 	slow, fast := dummy, dummy.Next
+	// 快慢指针同步前进，快指针到表尾时慢指针到达中间前驱
 	for fast != nil && fast.Next != nil {
 		slow, fast = slow.Next, fast.Next.Next
 	}
+	// 修改指针跳过中间节点
 	slow.Next = slow.Next.Next
 	return dummy.Next
 }

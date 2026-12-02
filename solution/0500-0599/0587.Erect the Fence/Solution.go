@@ -1,8 +1,26 @@
+// ============================================================================
+// 587. 安装栅栏 - 方法一：Andrew 单调链凸包算法
+//
+// 【算法思路】
+// 将所有坐标按 x 升序、x 相同时按 y 升序排列。先从左到右扫描构造下凸壳，再从右到左扫描构造上凸壳。
+// 由于栅栏边上的共线点也必须保留，仅当叉积 cross(栈顶, 次栈顶, 新点) < 0（发生右拐）时才弹出栈顶；并用 vis 避免重复选取下凸壳顶点。
+//
+// 【图示推演】
+//   排序后起点 P0 必在凸包上，先正向扫下凸壳:
+//     stack 压入点时若新拐向 < 0 则退栈并清除 vis
+//   再逆向扫上凸壳 (跳过已用点, 起点 P0 未被 vis 标记故最终回到 P0):
+//     最后剔除栈尾重复的起点 P0 即得完整凸包顶点集
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)（排序主导，扫描为 O(n)），空间复杂度 O(n)。
+// ============================================================================
+
 func outerTrees(trees [][]int) [][]int {
 	n := len(trees)
 	if n < 4 {
 		return trees
 	}
+	// 按横坐标优先、纵坐标其次升序排序
 	sort.Slice(trees, func(i, j int) bool {
 		if trees[i][0] == trees[j][0] {
 			return trees[i][1] < trees[j][1]
@@ -16,6 +34,7 @@ func outerTrees(trees [][]int) [][]int {
 	vis := make([]bool, n)
 	stk := []int{0}
 	for i := 1; i < n; i++ {
+		// 从左往右构建下凸壳，出现顺时针右转时弹出栈顶
 		for len(stk) > 1 && cross(stk[len(stk)-1], stk[len(stk)-2], i) < 0 {
 			vis[stk[len(stk)-1]] = false
 			stk = stk[:len(stk)-1]
@@ -28,6 +47,7 @@ func outerTrees(trees [][]int) [][]int {
 		if vis[i] {
 			continue
 		}
+		// 从右往左构建上凸壳，跳过下凸壳已选顶点后合并去尾
 		for len(stk) > m && cross(stk[len(stk)-1], stk[len(stk)-2], i) < 0 {
 			stk = stk[:len(stk)-1]
 		}

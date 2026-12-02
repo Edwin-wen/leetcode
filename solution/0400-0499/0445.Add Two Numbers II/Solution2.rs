@@ -1,3 +1,24 @@
+// ============================================================================
+// 445. 两数相加 II - 方法二：栈 + 头插法
+//
+// 【算法思路】
+// 为避免修改原链表结构（题目进阶要求不翻转链表），使用两个栈 s1 与 s2 分别顺序压入链表 l1 与 l2 的所有节点值。
+// 弹出栈顶即相当于从数字最低位开始读取，循环将两栈顶值与进位 carry 相加，取 s % 10 构造新节点并头插到虚拟头节点 dummy 之后。
+// 由于低位先插、高位后插，头插法自然构造出高位在前的结果链表，循环直到两栈均空且 carry 为 0。
+//
+// 【图示推演】
+// 以 l1 = [7, 2, 4, 3], l2 = [5, 6, 4] 为例：
+// 压栈: s1 = [7, 2, 4, 3], s2 = [5, 6, 4]（栈顶为低位）
+// 第1步: 3+4+0=7, 头插 7 -> dummy->7
+// 第2步: 4+6+0=10, carry=1, 头插 0 -> dummy->0->7
+// 第3步: 2+5+1=8, carry=0, 头插 8 -> dummy->8->0->7
+// 第4步: 7+0+0=7, carry=0, 头插 7 -> dummy->7->8->0->7
+//
+// 【复杂度分析】
+// 时间复杂度：O(max(m, n))，其中 m 和 n 分别为两链表长度。
+// 空间复杂度：O(m + n)，两个栈共存储 m + n 个节点值。
+// ============================================================================
+
 // Definition for singly-linked list.
 // #[derive(PartialEq, Eq, Clone, Debug)]
 // pub struct ListNode {
@@ -15,6 +36,7 @@
 //   }
 // }
 impl Solution {
+    // 辅助函数：顺序扫描链表并将节点值压入 Vec 作为栈返回
     fn create_stack(mut head: Option<Box<ListNode>>) -> Vec<i32> {
         let mut res = vec![];
         while let Some(node) = head {
@@ -34,12 +56,14 @@ impl Solution {
         let mut dummy = Box::new(ListNode::new(0));
         let mut carry = 0;
         while !s1.is_empty() || !s2.is_empty() || carry != 0 {
+            // 循环从栈顶弹出低位相加，直到两栈均空且无进位
             if let Some(val) = s1.pop() {
                 carry += val;
             }
             if let Some(val) = s2.pop() {
                 carry += val;
             }
+            // 将新生成的节点通过 take() 头插到 dummy.next 之前
             dummy.next = Some(Box::new(ListNode {
                 val: carry % 10,
                 next: dummy.next.take(),

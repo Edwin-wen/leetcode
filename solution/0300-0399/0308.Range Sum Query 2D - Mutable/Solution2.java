@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 308. 二维区域和检索 - 矩阵可修改 - 方法二：按行构建线段树
+//
+// 【算法思路】
+// 与方法一思想对应，改为为矩阵的每一行各自维护一棵显式的线段树 trees[row]（节点采用 4n 堆式存储，下标 1-based）。
+// - 初始化：对每一行 matrix[i] 递归建树，叶子保存元素值，非叶子节点保存左右子节点区间和；
+// - update(row, col, val)：直接调用第 row 行线段树的 modify(1, col + 1, val) 完成单点替换并向上 pushup；
+// - sumRegion(row1, col1, row2, col2)：逐行累计 row1 到 row2 在列区间 [col1 + 1, col2 + 1] 上的线段树查询结果。
+//
+// 【图示推演】
+// 每行维护一棵 1-based 线段树 trees[row]：
+// update(3, 2, 2) -> trees[3].modify(1, 3, 2) 沿根到叶更新并 pushup
+// sumRegion(2, 1, 4, 3) -> 累加 row=2..4 的 trees[row].query(1, 2, 4)
+//
+// 【复杂度分析】
+// - 时间复杂度：建树 O(mn)，单次 update 为 O(log n)，单次 sumRegion 为 O(m log n)。
+// - 空间复杂度：O(mn)，每行线段树占用 4n 节点空间。
+// ============================================================================
+// clang-format on
+
 class Node {
     int l;
     int r;
@@ -31,6 +52,7 @@ class SegmentTree {
         pushup(u);
     }
 
+    // 在线段树中定位第 x 个叶子直接赋值为 v，再向上更新祖先
     public void modify(int u, int x, int v) {
         if (tr[u].l == x && tr[u].r == x) {
             tr[u].v = v;
@@ -50,6 +72,7 @@ class SegmentTree {
     }
 
     public int query(int u, int l, int r) {
+        // 区间完全覆盖时直接返回节点和，否则二分向左右子树查询
         if (tr[u].l >= l && tr[u].r <= r) {
             return tr[u].v;
         }
@@ -71,6 +94,7 @@ class NumMatrix {
     public NumMatrix(int[][] matrix) {
         int m = matrix.length;
         trees = new SegmentTree[m];
+        // 按行创建 m 棵线段树
         for (int i = 0; i < m; ++i) {
             trees[i] = new SegmentTree(matrix[i]);
         }
@@ -83,6 +107,7 @@ class NumMatrix {
 
     public int sumRegion(int row1, int col1, int row2, int col2) {
         int s = 0;
+        // 对查询涉及的每一行调用线段树 query 并汇总
         for (int row = row1; row <= row2; ++row) {
             SegmentTree tree = trees[row];
             s += tree.query(1, col1 + 1, col2 + 1);

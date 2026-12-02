@@ -1,3 +1,26 @@
+// clang-format off
+// ============================================================================
+// 564. 寻找最近的回文数 - 方法一：构造候选回文数
+//
+// 【算法思路】
+// 与长度为 l 的整数 x 最近的回文数只可能来自五类候选：位数退化边界 10^(l-1)-1、进位边界 10^l+1，
+// 以及将原数前半部分 left（含中间位）分别加 -1、0、+1 后按长度奇偶镜像拼接得到的回文数。
+// 剔除原数本身后，按与 x 的绝对差最小、差值相同时数值更小的规则选出最优候选。
+//
+// 【图示推演】
+//   例 n = 「123」 (l=3, left=12):
+//   边界候选: 10^2 - 1 = 99,  10^3 + 1 = 1001
+//   前缀 +-1 镜像: 11 -> 111,  12 -> 121,  13 -> 131
+//   候选集 {99, 111, 121, 131, 1001} 剔除 123 后距 123 最近为 121。
+//
+// 【复杂度分析】
+// 时间复杂度 O(l)，空间复杂度 O(l)，其中 l 为字符串 n 的长度。
+//
+// 【语言实现说明】
+// 使用 java.math.BigInteger 避免 10^18 进位至 10^18+1 时溢出 long 边界风险。
+// ============================================================================
+// clang-format on
+
 import java.math.BigInteger;
 
 class Solution {
@@ -5,9 +28,11 @@ class Solution {
         BigInteger x = new BigInteger(n);
         int l = n.length();
         Set<BigInteger> res = new HashSet<>();
+        // 添加降位 99...9 与升位 100...01 候选回文数
         res.add(BigInteger.TEN.pow(l - 1).subtract(BigInteger.ONE));
         res.add(BigInteger.TEN.pow(l).add(BigInteger.ONE));
         BigInteger left = new BigInteger(n.substring(0, (l + 1) / 2));
+        // 对前半段分别做 -1、0、+1 偏移后镜像构造三个同位数附近回文
         for (int d = -1; d <= 1; ++d) {
             BigInteger i = left.add(BigInteger.valueOf(d));
             BigInteger j = l % 2 == 0 ? i : i.divide(BigInteger.TEN);
@@ -17,6 +42,7 @@ class Solution {
             }
             res.add(i);
         }
+        // 移除原值 x 后，比较距离与数值大小选出最佳答案
         res.remove(x);
         BigInteger ans = null;
         for (BigInteger t : res) {

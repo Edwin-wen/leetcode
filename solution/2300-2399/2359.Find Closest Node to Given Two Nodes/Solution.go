@@ -1,3 +1,21 @@
+// ============================================================================
+// 2359. 找到离给定两个节点最近的节点 - 方法一：BFS + 枚举公共点
+//
+// 【算法思路】
+// 有向图中每个节点至多一条出边（边权均为 1），分别从 node1 和 node2 出发做一次 BFS，求出到达图中每个节点的最短距离数组 d1 和 d2（不可达记为无穷大）。
+// 随后按编号从小到大枚举每个节点 i，计算 max(d1[i], d2[i])，仅在严格小于当前最优距离 d 时更新答案，从而自然保证并列时返回最小节点编号。
+//
+// 【图示推演】
+// 示例：edges = [2, 2, 3, -1], node1 = 0, node2 = 1
+// 1. 从 0 出发 BFS：d1 = [0, inf, 1, 2]
+// 2. 从 1 出发 BFS：d2 = [inf, 0, 1, 2]
+// 3. 枚举 i=0..3 的 max(d1[i], d2[i])：[inf, inf, 1, 2] -> 最小值在 i=2 处取得
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，建图、两次 BFS 与一次线性扫描均为 O(n)。
+// 空间复杂度：O(n)，用于存储邻接表、队列和两个距离数组。
+// ============================================================================
+
 func closestMeetingNode(edges []int, node1 int, node2 int) int {
 	n := len(edges)
 	g := make([][]int, n)
@@ -7,6 +25,7 @@ func closestMeetingNode(edges []int, node1 int, node2 int) int {
 		}
 	}
 	const inf int = 1 << 30
+	// BFS 求出从指定起点出发到所有节点的最短距离
 	f := func(i int) []int {
 		dist := make([]int, n)
 		for j := range dist {
@@ -18,6 +37,7 @@ func closestMeetingNode(edges []int, node1 int, node2 int) int {
 			i = q[0]
 			q = q[1:]
 			for _, j := range g[i] {
+				// 仅对尚未访问的节点松弛距离并入队
 				if dist[j] == inf {
 					dist[j] = dist[i] + 1
 					q = append(q, j)
@@ -31,6 +51,7 @@ func closestMeetingNode(edges []int, node1 int, node2 int) int {
 	ans, d := -1, inf
 	for i, a := range d1 {
 		b := d2[i]
+		// 枚举所有节点，取 max(d1[i], d2[i]) 最小且编号最小者
 		t := max(a, b)
 		if t < d {
 			d = t

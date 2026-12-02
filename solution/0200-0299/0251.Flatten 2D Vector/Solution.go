@@ -1,3 +1,24 @@
+// ============================================================================
+// 251. 展开二维向量 - 方法一：双指针惰性定位
+//
+// 【算法思路】
+// 不预先展开整个二维数组，而是维护行指针 i 与列指针 j（初始均为 0），直接迭代原二维数组。
+// 编写辅助方法 forward()：当 i 未越界且当前列下标 j 已达到第 i 行的长度时（包括空行 vec[i].length == 0 的情况），将 i 下移一行并将 j 重置为 0，直到 (i, j) 停在有效元素或完全越界为止。
+// 调用 next() 时先执行 forward() 定位到有效元素，返回 vec[i][j] 并递增 j；调用 hasNext() 时先执行 forward()，再判断 i 是否仍小于总行数。
+//
+// 【图示推演】
+// 以 vec = [[1, 2], [], [3]] 为例，初始 i=0, j=0：
+//   next():    forward() 停在 (0,0) -> 返回 1, j=1
+//   next():    forward() 停在 (0,1) -> 返回 2, j=2
+//   hasNext(): forward() 见 j=2>=len(row0) -> i=1,j=0；又见 row1 为空 j=0>=0 -> i=2,j=0；i<3 => true
+//   next():    forward() 停在 (2,0) -> 返回 3, j=1
+//   hasNext(): forward() 移至 i=3,j=0 -> i < 3 为 false
+//
+// 【复杂度分析】
+// 时间复杂度：构造 O(1)；next() 与 hasNext() 均摊 O(1)（指针 i、j 全程单调前进，总跳跃步数不超过总行数加总元素数）。
+// 空间复杂度：O(1)，不额外拷贝扁平化数组（不计输入引用本身）。
+// ============================================================================
+
 type Vector2D struct {
 	i, j int
 	vec  [][]int
@@ -8,6 +29,7 @@ func Constructor(vec [][]int) Vector2D {
 }
 
 func (this *Vector2D) Next() int {
+	// 调用 forward 定位至下一个有效元素并后移列索引
 	this.forward()
 	ans := this.vec[this.i][this.j]
 	this.j++
@@ -15,11 +37,13 @@ func (this *Vector2D) Next() int {
 }
 
 func (this *Vector2D) HasNext() bool {
+	// 定位后只需判断行索引 i 是否仍在切片范围内
 	this.forward()
 	return this.i < len(this.vec)
 }
 
 func (this *Vector2D) forward() {
+	// 循环跳过已读完的行和空行，使 (i, j) 指向有效元素
 	for this.i < len(this.vec) && this.j >= len(this.vec[this.i]) {
 		this.i++
 		this.j = 0

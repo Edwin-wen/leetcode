@@ -1,5 +1,27 @@
+// ============================================================================
+// 454. 四数相加 II - 方法一：分组哈希表
+//
+// 【算法思路】
+// 直接枚举四个数组需要 O(n^4) 时间，可将四个数组分成两组：(nums1, nums2) 与 (nums3, nums4)，将 a + b + c + d = 0 转化为 (a + b) = -(c + d)。
+// 首先用二重循环遍历 nums1 和 nums2，利用哈希表 cnt 统计所有两数之和 a + b 出现的次数。
+// 随后再用二重循环遍历 nums3 和 nums4，对于每一对 (c, d)，在哈希表中查询 -(c + d) 的出现次数并累加到结果 ans 中。
+//
+// 【图示推演】
+// 以 nums1=[1,2], nums2=[-2,-1], nums3=[-1,2], nums4=[0,2] 为例：
+// 1) 统计 nums1+nums2: cnt = {-1:1 (1-2), 0:2 (1-1, 2-2), 1:1 (2-1)}
+// 2) 枚举 nums3+nums4 的相反数 -(c+d):
+//    (-1,0) -> -( -1 ) = 1, cnt[1]=1 -> ans=1
+//    (-1,2) -> -(  1 ) = -1, cnt[-1]=1 -> ans=2
+//    (2,0) -> -2(无), (2,2) -> -4(无)，最终返回 2。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n^2)，两次二重循环各耗时 O(n^2)，哈希表操作均摊 O(1)。
+// 空间复杂度：O(n^2)，最坏情况下 nums1 + nums2 有 n^2 个不同的和。
+// ============================================================================
+
 function fourSumCount(nums1: number[], nums2: number[], nums3: number[], nums4: number[]): number {
     const cnt: Record<number, number> = {};
+    // 枚举前两个数组并记录所有两数之和的出现次数
     for (const a of nums1) {
         for (const b of nums2) {
             const x = a + b;
@@ -7,9 +29,11 @@ function fourSumCount(nums1: number[], nums2: number[], nums3: number[], nums4: 
         }
     }
     let ans = 0;
+    // 枚举后两个数组，累加满足 a + b = -(c + d) 的计数
     for (const c of nums3) {
         for (const d of nums4) {
             const x = c + d;
+            // 查询 -x 的频次并加到总数中
             ans += cnt[-x] || 0;
         }
     }

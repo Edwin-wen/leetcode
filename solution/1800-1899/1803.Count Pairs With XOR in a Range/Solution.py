@@ -1,3 +1,25 @@
+# ============================================================================
+# 1803. 统计异或值在范围内的数对有多少 - 方法一：0-1 字典树
+#
+# 【算法思路】
+# 区间 [low, high] 内的异或数对数量等价于「异或值 < high + 1」减去「异或值 < low」的数对数量。
+# 使用 0-1 字典树按二进制高位到低位（第 15 位到第 0 位）存储已遍历的数，每个节点维护经过该节点的数的个数 cnt。
+# 查询 search(x, limit) 时：若 limit 当前位为 1，则与 x 当前位 v 相同的子树异或结果该位为 0（必然小于 limit），
+# 直接累加其 cnt，再走向相反分支 v ^ 1；若 limit 当前位为 0，则只能走向相同分支 v。对每个数先查询再插入避免重复。
+#
+# 【图示推演】
+# 示例: nums = [1, 4, 2, 7], low = 2, high = 6
+#   x=1: 树空, 贡献 0 -> 插入 1
+#   x=4: 与 1 异或为 5 in [2,6], 贡献 1 -> 插入 4
+#   x=2: 与 1,4 异或为 3,6 in [2,6], 贡献 2 -> 插入 2
+#   x=7: 与 1,4,2 异或为 6,3,5 in [2,6], 贡献 3 -> 插入 7
+# 总计 0 + 1 + 2 + 3 = 6。
+#
+# 【复杂度分析】
+# 时间复杂度：O(n * B)，其中 B = 16 为最大二进制位数。
+# 空间复杂度：O(n * B)，字典树最多包含 O(n * B) 个节点。
+# ============================================================================
+
 class Trie:
     def __init__(self):
         self.children = [None] * 2
@@ -10,6 +32,7 @@ class Trie:
             if node.children[v] is None:
                 node.children[v] = Trie()
             node = node.children[v]
+            # 插入时沿路径累加经过该节点的数字计数
             node.cnt += 1
 
     def search(self, x, limit):
@@ -21,6 +44,7 @@ class Trie:
             v = x >> i & 1
             if limit >> i & 1:
                 if node.children[v]:
+                    # limit 该位为 1 时，同位子树异或得 0 必然小于 limit，直接累加
                     ans += node.children[v].cnt
                 node = node.children[v ^ 1]
             else:
@@ -33,6 +57,7 @@ class Solution:
         ans = 0
         tree = Trie()
         for x in nums:
+            # 差分统计区间 [low, high] 内合法数对，先查后插
             ans += tree.search(x, high + 1) - tree.search(x, low)
             tree.insert(x)
         return ans

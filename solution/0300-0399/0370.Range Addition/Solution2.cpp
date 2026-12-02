@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 370. 区间加法 - 方法二：树状数组 + 差分思想
+//
+// 【算法思路】
+// 将差分思想与树状数组（Fenwick Tree）结合：维护原数组差分序列的树状数组（下标从 1 开始）。
+// 对区间 [l, r] 加上 c，等价于在树状数组中执行单点更新 update(l + 1, c) 和 update(r + 2, -c)（r + 2 越界时循环条件 x <= n 自动忽略）。
+// 全部更新完成后，位置 i 对应的原数组值即为差分数组的前缀和 query(i + 1)。
+// 此写法便于在后续扩展为「边修改、边单点查询」的在线问题。
+//
+// 【图示推演】
+// 示例 length = 5, updates = [[1, 3, 2], [2, 4, 3]]：
+//   [1,3,2] -> bit.update(2, +2), bit.update(5, -2)
+//   [2,4,3] -> bit.update(3, +3), bit.update(6, -3)（6 > 5 自动忽略）
+//   逐位查询 query(1..5)：[0, 2, 5, 5, 3]。
+//
+// 【复杂度分析】
+// 时间复杂度：O((k + n) log n)，每次更新和查询均为 O(log n)；空间复杂度：O(n)。
+// ============================================================================
+// clang-format on
+
 class BinaryIndexedTree {
 private:
     int n;
@@ -9,6 +30,7 @@ public:
         , c(n + 1) {}
 
     void update(int x, int delta) {
+        // 树状数组单点更新：沿 lowbit(x) 向上维护区间部分和
         for (; x <= n; x += x & -x) {
             c[x] += delta;
         }
@@ -16,6 +38,7 @@ public:
 
     int query(int x) {
         int s = 0;
+        // 树状数组前缀和查询：沿 lowbit(x) 向下累加前缀
         for (; x > 0; x -= x & -x) {
             s += c[x];
         }
@@ -29,6 +52,7 @@ public:
         BinaryIndexedTree* tree = new BinaryIndexedTree(length);
         for (const auto& e : updates) {
             int l = e[0], r = e[1], c = e[2];
+            // 对差分树状数组在 l+1 处加 c、r+2 处减 c
             tree->update(l + 1, c);
             tree->update(r + 2, -c);
         }

@@ -1,15 +1,38 @@
+// ============================================================================
+// 444. 序列重建 - 方法一：拓扑排序
+//
+// 【算法思路】
+// 将每个子序列 seq 中的相邻元素对 (a, b) 视为有向边 a -> b，据此构造邻接表并统计每个节点的入度。
+// 由于 nums 是 [1, n] 的排列且所有 seq 均为其子序列，若存在唯一最短超序列，则整个拓扑排序过程中队列长度必须始终恰好为 1。
+// 每轮取出队头节点并减少其后继入度；一旦某时刻队列长度不为 1（同时出现多个入度为 0 的节点或无起点），循环终止；最终若队列为空说明所有节点按唯一顺序出队。
+//
+// 【图示推演】
+// 例 1: nums = [1, 2, 3], sequences = [[1, 2], [1, 3]]
+// 建图: 1 -> 2, 1 -> 3; 入度: indeg = [0, 1, 1]
+// 初始队列 q = [1] (len=1) -> 弹出 1，2 和 3 入度降为 0 -> q = [2, 3] (len=2 != 1)
+// 循环停止时 q 非空，说明 2 和 3 顺序不唯一，返回 false。
+// 例 2: sequences = [[1, 2], [1, 3], [2, 3]] -> q 依次为 [1] -> [2] -> [3] -> []，返回 true。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n + m)，其中 n 为排列长度，m 为所有子序列中的相邻边数总和。
+// 空间复杂度：O(n + m)，用于存储邻接表、入度数组及拓扑排序队列。
+// ============================================================================
+
 function sequenceReconstruction(nums: number[], sequences: number[][]): boolean {
     const n = nums.length;
     const g: number[][] = Array.from({ length: n }, () => []);
     const indeg: number[] = Array(n).fill(0);
     for (const seq of sequences) {
         for (let i = 1; i < seq.length; ++i) {
+            // 遍历子序列相邻对，构建邻接表并更新后继节点入度
             const [a, b] = [seq[i - 1] - 1, seq[i] - 1];
             g[a].push(b);
             ++indeg[b];
         }
     }
+    // 筛选所有入度为 0 的节点组成初始队列
     const q: number[] = indeg.map((v, i) => (v === 0 ? i : -1)).filter(v => v !== -1);
+    // 队列长度为 1 时说明当前选择唯一，弹出并更新邻接点入度
     while (q.length === 1) {
         const i = q.pop()!;
         for (const j of g[i]) {
@@ -18,5 +41,6 @@ function sequenceReconstruction(nums: number[], sequences: number[][]): boolean 
             }
         }
     }
+    // 若队列长度最终归 0 则返回 true，否则返回 false
     return q.length === 0;
 }

@@ -1,13 +1,39 @@
+// clang-format off
+// ============================================================================
+// 359. 日志速率限制器 - 方法一：哈希表记录下次可打印时间
+//
+// 【算法思路】
+// 每条唯一消息在时间 t 成功打印后，在 [t, t + 9] 内均不允许再次打印，下一次允许打印的最早时间为 t + 10。
+// 使用哈希表 ts 记录每条消息对应的「下一次允许打印的时间戳」。
+// 当收到 (timestamp, message) 时：若表中记录的允许时间大于当前 timestamp，则拒绝打印返回 false；否则更新 ts[message] = timestamp + 10 并返回 true。
+//
+// 【图示推演】
+// 依次收到: (1, 「foo」), (2, 「bar」), (3, 「foo」), (10, 「foo」), (11, 「foo」)：
+//   t=1 「foo」 : 未记录 -> 允许(true),  ts[「foo」]=11
+//   t=2 「bar」 : 未记录 -> 允许(true),  ts[「bar」]=12
+//   t=3 「foo」 : 3 < 11 -> 拒绝(false)
+//   t=10 「foo」: 10 < 11 -> 拒绝(false)
+//   t=11 「foo」: 11 >= 11 -> 允许(true), ts[「foo」]=21
+//
+// 【复杂度分析】
+// 时间复杂度：每次 shouldPrintMessage() 为 O(1)。
+// 空间复杂度：O(M)，其中 M 为出现过的不同消息总数。
+// ============================================================================
+// clang-format on
+
 class Logger {
 public:
     Logger() {
     }
 
     bool shouldPrintMessage(int timestamp, string message) {
+        // 若该消息已记录且下次可打印时间严格大于当前时间戳，拒绝打印
         if (ts.contains(message) && ts[message] > timestamp) {
             return false;
         }
+        // 允许打印并刷新下次可打印时间为 timestamp + 10
         ts[message] = timestamp + 10;
+        // 返回允许状态
         return true;
     }
 

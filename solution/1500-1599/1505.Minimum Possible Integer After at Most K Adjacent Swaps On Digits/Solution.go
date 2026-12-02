@@ -1,3 +1,17 @@
+// ============================================================================
+// 1505. 最多 K 次交换相邻数位后得到的最小整数 - 方法一：贪心算法 + 树状数组
+// 【算法思路】
+// 按高位到低位贪心构造答案：对当前目标位置 i，依次尝试数字 v = 0..9 的最早未用原位置 j。若将 j 移动到位置 i 所需交换次数 dist <= k，则选用该数字并扣减 k。
+// 原位置 j 在被前面若干操作移动后，实际位置等于 j 加上其右侧已被提前移走的数位个数（即 tree.query(n) - tree.query(j)），因此 dist = tree.query(n) - tree.query(j) + j - i，用树状数组在 O(log n) 内维护即可。
+// 【图示推演】
+// num = 「4321」, k = 4, pos = {1:[4], 2:[3], 3:[2], 4:[1]}
+// i=1: 尝试 v=1(j=4), dist = 0 + 4 - 1 = 3 <= 4 -> 选 1, k=1, update(4, 1)
+// i=2: 尝试 v=2(j=3), 右侧4已移走 -> dist = 1 + 3 - 2 = 2 > 1; 尝试 v=3(j=2), dist = 1 + 2 - 2 = 1 <= 1 -> 选 3, k=0
+// 剩余 k=0 按原序取 4, 2 -> 最终结果 「1342」
+// 【复杂度分析】
+// 时间复杂度：O(n log n)，空间复杂度：O(n)，其中 n 为字符串长度。
+// ============================================================================
+
 type BinaryIndexedTree struct {
 	n int
 	c []int
@@ -31,6 +45,7 @@ func (this *BinaryIndexedTree) query(x int) int {
 func minInteger(num string, k int) string {
 	pos := make([][]int, 10)
 	for i, c := range num {
+		// 按数位 0..9 顺序收集每个数字的 1-based 原始下标
 		pos[c-'0'] = append(pos[c-'0'], i+1)
 	}
 	n := len(num)
@@ -40,11 +55,13 @@ func minInteger(num string, k int) string {
 		for v := 0; v < 10; v++ {
 			if len(pos[v]) > 0 {
 				j := pos[v][0]
+				// 实际交换步数 = 右侧已移走个数 + 原位置 j - 目标位置 i
 				dist := tree.query(n) - tree.query(j) + j - i
 				if dist <= k {
 					k -= dist
 					pos[v] = pos[v][1:]
 					ans.WriteByte(byte(v + '0'))
+					// 在树状数组中记录原位置 j 已被取走
 					tree.update(j, 1)
 					break
 				}

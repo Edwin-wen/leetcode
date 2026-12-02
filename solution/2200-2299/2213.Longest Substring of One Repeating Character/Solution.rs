@@ -1,3 +1,18 @@
+// ============================================================================
+// 2213. 由单个字符重复的最长子字符串 - 方法一：线段树
+// 【算法思路】
+// 每次单点修改字符后需查询整串的最长同字符连续子串长度，适合用线段树维护区间合并信息。每个节点维护区间 [l, r] 的：前缀最长连续长 lmx、后缀最长连续长 rmx、区间内最长连续长 mx。
+// 向上合并 pushup 时，先取 mx = max(left.mx, right.mx)；若左子区间右端点与右子区间左端点字符相同，则可跨越中点拼接，更新 mx = max(mx, left.rmx + right.lmx)，并在左（右）子区间全同字符时顺延 lmx（rmx）。每次单点修改 O(log n) 后直接读取根节点 mx。
+// 【图示推演】
+// 以 s = 「babacc」 为例，左右子区间 [1..3]=「bab」, [4..6]=「acc」：
+// 第 1 次修改 s[1]='b' -> 左段变 「bbb」(lmx=3, rmx=3, mx=3)
+// 中缝 s[3]='b' != s[4]='a'，不合并 -> 根节点 mx = max(3, 2) = 3
+// 第 3 次修改 s[3]='b' -> 左段 「bbb」 与右段 「bcc」 中缝同为 'b' -> 合并得 mx = 3 + 1 = 4
+// 【复杂度分析】
+// 时间复杂度：O(n + q log n)，建树 O(n)，每次单点修改与查询均为 O(log n)。
+// 空间复杂度：O(n)，线段树数组占用 4n 空间。
+// ============================================================================
+
 impl Solution {
     pub fn longest_repeating(
         s: String,
@@ -56,6 +71,7 @@ impl Solution {
             }
 
             fn modify(&mut self, u: usize, x: usize, v: u8) {
+                // 到达叶子节点修改字节数组，回溯时执行 pushup
                 if self.tr[u].l == self.tr[u].r {
                     self.s[x - 1] = v;
                     return;
@@ -90,6 +106,7 @@ impl Solution {
                 let left_len = self.tr[left].r - self.tr[left].l + 1;
                 let right_len = self.tr[right].r - self.tr[right].l + 1;
 
+                // 若左右子区间接缝处字符相等，合并跨中点连续段
                 if self.s[self.tr[left].r - 1] == self.s[self.tr[right].l - 1] {
                     if left_lmx as usize == left_len {
                         self.tr[u].lmx += right_lmx;
@@ -99,6 +116,7 @@ impl Solution {
                         self.tr[u].rmx += left_rmx;
                     }
 
+                    // 更新当前节点的最长连续重复子串长度 mx
                     self.tr[u].mx = self.tr[u].mx.max(left_rmx + right_lmx);
                 }
             }

@@ -1,9 +1,27 @@
+// ============================================================================
+// 1147. 段式回文 - 方法一：贪心 + 双指针
+// 【算法思路】
+// 为使段式回文的段数最多，贪心策略是从剩余字符串 [i..j] 的两端出发，寻找长度 k 最短且不重叠的相等前后缀（text[i..i+k-1] == text[j-k+1..j]）。
+// 一旦找到最短相等前后缀，立即切分并将答案加 2，同时收缩区间 i += k、j -= k；若找不到任何不重叠的相等前后缀，则剩余整段只能作为 1 段，答案加 1 并结束。
+// 【图示推演】
+// 示例：text = 「ghiabcdefhelloadamhelloabcdefghi」
+// 切出最短相等前后缀 「ghi」    -> ans=2, 剩余 「abcdefhelloadamhelloabcdef」
+// 切出最短相等前后缀 「abcdef」 -> ans=4, 剩余 「helloadamhello」
+// 切出最短相等前后缀 「hello」  -> ans=6, 剩余 「adam」
+// 「adam」 无法再切 -> 整体计 1 段 -> ans=7
+// 【复杂度分析】
+// 时间复杂度：O(n^2)，其中 n 为字符串长度，每次比较子串耗时 O(k)。
+// 空间复杂度：O(1)（不切片直接双指针比较时）或 O(n)（使用切片比较时）。
+// ============================================================================
+
 function longestDecomposition(text: string): number {
     let ans = 0;
     for (let i = 0, j = text.length - 1; i <= j;) {
         let ok = false;
         for (let k = 1; i + k - 1 < j - k + 1; ++k) {
+            // 贪心寻找最短的不重叠相等前后缀
             if (text.slice(i, i + k) === text.slice(j - k + 1, j + 1)) {
+                // 切分出两段并收缩双指针
                 ans += 2;
                 i += k;
                 j -= k;
@@ -11,6 +29,7 @@ function longestDecomposition(text: string): number {
                 break;
             }
         }
+        // 剩余部分无法切分，整体计 1 段
         if (!ok) {
             ++ans;
             break;

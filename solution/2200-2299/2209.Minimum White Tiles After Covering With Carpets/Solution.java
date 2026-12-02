@@ -1,3 +1,20 @@
+// clang-format off
+// ============================================================================
+// 2209. 用地毯覆盖后的最少白色砖块 - 方法一：记忆化搜索
+// 【算法思路】
+// 预处理白砖前缀和数组 s，其中 s[i] 表示前 i 块砖中白色砖块的个数。定义 dfs(i, j) 表示从下标 i 开始、剩余 j 条地毯时，最少未被覆盖的白砖数量。
+// 转移分类：若 i >= n 返回 0；若 j == 0 直接利用前缀和返回剩余白砖 s[n] - s[i]；若 floor[i] == '0'（黑砖）无需覆盖直接转移到 dfs(i + 1, j)；若为白砖则在不盖 1 + dfs(i + 1, j) 与铺一条地毯 dfs(i + carpetLen, j - 1) 中取最小值，并记忆化缓存。
+// 【图示推演】
+// 以 floor = 「10110101」, numCarpets = 2, carpetLen = 2 为例：
+// dfs(0, 2): 位置 0 为白砖，可选不盖(1 + dfs(1,2)) 或 盖 [0,1](dfs(2,1))
+// 若盖 [0,1] -> dfs(2,1): 位置 2 为白砖，盖 [2,3] -> dfs(4,0) = s[8]-s[4] = 2
+// 最优解剩余 2 块白砖未覆盖
+// 【复杂度分析】
+// 时间复杂度：O(n * m)，其中 n 为 floor 长度，m 为 numCarpets。
+// 空间复杂度：O(n * m)，用于记忆化数组与递归栈。
+// ============================================================================
+// clang-format on
+
 class Solution {
     private Integer[][] f;
     private int[] s;
@@ -9,6 +26,7 @@ class Solution {
         f = new Integer[n][numCarpets + 1];
         s = new int[n + 1];
         for (int i = 0; i < n; ++i) {
+            // 预处理白砖数量的前缀和数组 s
             s[i + 1] = s[i] + (floor.charAt(i) == '1' ? 1 : 0);
         }
         k = carpetLen;
@@ -20,14 +38,17 @@ class Solution {
             return 0;
         }
         if (j == 0) {
+            // 地毯耗尽时直接返回剩余未覆盖的白砖数
             return s[n] - s[i];
         }
         if (f[i][j] != null) {
             return f[i][j];
         }
+        // 当前为黑砖，无需铺地毯直接前往 i + 1
         if (s[i + 1] == s[i]) {
             return dfs(i + 1, j);
         }
+        // 白砖决策：保留露出 (+1) 或铺地毯跳过 k 格
         int ans = Math.min(1 + dfs(i + 1, j), dfs(i + k, j - 1));
         f[i][j] = ans;
         return ans;

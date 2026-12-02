@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 1067. 范围内的数字计数 - 方法一：数位 DP（前缀相减）
+//
+// 【算法思路】
+// 统计区间 [low, high] 内所有整数中数字 d 出现的总次数，可利用前缀思想转化为 f(high) - f(low - 1)，其中 f(n) 表示 1..n 中数字 d 出现的次数。
+// 在 f(n) 中将 n 从低到高拆成数位数组 a[1..len]，采用记忆化搜索 dfs(pos, cnt, lead, limit)：pos 为当前处理到的数位，cnt 为高位已填入的 d 的个数，lead 标记是否仍处于前导零状态，limit 标记当前位是否受限于原数上界 a[pos]。
+// 特别注意当 lead 为真且当前位填 0 时，属于前导零而非有效数字 0，此时不累加 cnt（防止 d == 0 时误统计前导零）。
+//
+// 【图示推演】
+// 示例: d = 1, low = 1, high = 13 -> 计算 f(13) - f(0)
+// f(13): 拆位 a[2]=1, a[1]=3, 调用 dfs(pos=2, cnt=0, lead=true, limit=true)
+//   pos=2 填 0(仍前导零): pos=1 可填 0..9 -> 仅 1 贡献 1 次
+//   pos=2 填 1(cnt=1, limit=true): pos=1 可填 0..3 -> 10(1次), 11(2次), 12(1次), 13(1次)
+// f(13) = 1 + (1 + 2 + 1 + 1) = 6, f(0) = 0 -> 最终返回 6
+//
+// 【复杂度分析】
+// 时间复杂度：O(L^2 * 10)，其中 L = log10(high) <= 10 为十进制位数；空间复杂度：O(L^2)。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     int d;
@@ -6,6 +27,7 @@ public:
 
     int digitsCount(int d, int low, int high) {
         this->d = d;
+        // 利用前缀和思想将闭区间统计拆分为 f(high) - f(low - 1)
         return f(high) - f(low - 1);
     }
 
@@ -23,18 +45,21 @@ public:
         if (pos <= 0) {
             return cnt;
         }
+        // 仅在无前导零且不受上界限制时复用记忆化结果 dp[pos][cnt]
         if (!lead && !limit && dp[pos][cnt] != -1) {
             return dp[pos][cnt];
         }
         int up = limit ? a[pos] : 9;
         int ans = 0;
         for (int i = 0; i <= up; ++i) {
+            // 仍处于前导零且填 0 时，不计入 d 的出现次数且继续保持 lead 状态
             if (i == 0 && lead) {
                 ans += dfs(pos - 1, cnt, lead, limit && i == up);
             } else {
                 ans += dfs(pos - 1, cnt + (i == d), false, limit && i == up);
             }
         }
+        // 将自由状态的计算结果写入 dp 数组供后续分支复用
         if (!lead && !limit) {
             dp[pos][cnt] = ans;
         }

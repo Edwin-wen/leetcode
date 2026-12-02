@@ -1,3 +1,23 @@
+# ============================================================================
+# 94. 二叉树的中序遍历 - 方法二：栈实现非递归遍历
+#
+# 【算法思路】
+# 用显式栈 stk 模拟系统递归栈：只要当前节点 root 非空或栈不为空，就不断循环。
+# 当 root 非空时，将 root 压栈并一路向左下探（root = root.left）；当 root 为空时，说明左子树已访问完毕，弹出栈顶节点记录其值，并将指针转向其右子树（root = root.right）。
+#
+# 【图示推演】
+# 示例：root = [1, null, 2, 3]
+# 1) root=1 非空 -> 压栈 [1], root=1.left(null)
+# 2) root 空    -> 弹栈 1, 记录 [1], root=1.right(2)
+# 3) root=2 非空 -> 压栈 [2], root=2.left(3)
+# 4) root=3 非空 -> 压栈 [2,3], root=3.left(null)
+# 5) root 空    -> 弹栈 3, 记录 [1,3], root=3.right(null)
+# 6) root 空    -> 弹栈 2, 记录 [1,3,2], root=2.right(null)，循环结束
+#
+# 【复杂度分析】
+# 时间复杂度：O(n)，每个节点入栈和出栈各一次；空间复杂度：O(n)，显式栈空间开销。
+# ============================================================================
+
 # Definition for a binary tree node.
 # class TreeNode:
 #     def __init__(self, val=0, left=None, right=None):
@@ -9,10 +29,13 @@ class Solution:
         ans, stk = [], []
         while root or stk:
             if root:
+                # 当前节点非空时压栈并向左走，延迟访问根节点
                 stk.append(root)
                 root = root.left
             else:
+                # 左子树已全部访问，弹出栈顶节点准备记录其值
                 root = stk.pop()
                 ans.append(root.val)
+                # 将指针转向右子树，继续按照左-根-右次序迭代
                 root = root.right
         return ans

@@ -1,9 +1,31 @@
+// clang-format off
+// ============================================================================
+// 40. 组合总和 II - 方法二：排序 + 剪枝 + 回溯（写法二）
+//
+// 【算法思路】
+// 同样先对 candidates 升序排序，然后按「选或不选」的二叉树方式递归。
+// 在 dfs(i, s) 中：s == 0 时收集合法路径；i >= n 或 s < candidates[i] 时剪枝返回。
+// 设 x = candidates[i]：1) 若选 x，则加入路径并递归 dfs(i + 1, s - x)；2) 若不选 x，为避免后续再选到相同值造成重复组合，用循环跳过所有等于 x 的连续元素再递归 dfs(next_i, s)。
+//
+// 【图示推演】
+// candidates = [1, 1, 2, 5], target = 8
+//   dfs(0, 8), x = 1:
+//     ├─ 选 x=1   -> dfs(1, 7) (允许下一层再决定是否选第二个 1)
+//     └─ 不选 x=1 -> 跳过全部 1 到下标 2 -> dfs(2, 8) (避免后续再选第二个 1 重复)
+//
+// 【复杂度分析】
+// 时间复杂度：O(n * 2^n)，排序 O(n log n)，剪枝后搜索规模远小于指数上界。
+// 空间复杂度：O(n)，递归调用栈与临时路径占用空间均不超过 n。
+// ============================================================================
+// clang-format on
+
 class Solution {
     private List<List<Integer>> ans = new ArrayList<>();
     private List<Integer> t = new ArrayList<>();
     private int[] candidates;
 
     public List<List<Integer>> combinationSum2(int[] candidates, int target) {
+        // 排序后才可进行单调剪枝与整段跳过去重
         Arrays.sort(candidates);
         this.candidates = candidates;
         dfs(0, target);
@@ -15,13 +37,16 @@ class Solution {
             ans.add(new ArrayList<>(t));
             return;
         }
+        // 无法继续凑出 s 时剪枝返回
         if (i >= candidates.length || s < candidates[i]) {
             return;
         }
         int x = candidates[i];
         t.add(x);
+        // 分支一：选中当前元素 x，推进到 i + 1
         dfs(i + 1, s - x);
         t.remove(t.size() - 1);
+        // 分支二：放弃 x 时跳过全部等于 x 的连续位置以去重
         while (i < candidates.length && candidates[i] == x) {
             ++i;
         }

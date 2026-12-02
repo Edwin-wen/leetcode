@@ -1,3 +1,20 @@
+// clang-format off
+// ============================================================================
+// 2385. 感染二叉树需要的总时间 - 方法二：显式栈
+// 【算法思路】
+// 当二叉树退化为长度 10^5 的链时，递归 DFS 可能导致调用栈溢出，因此用显式栈迭代完成建图与求最大深度。
+// 第一趟显式栈先序遍历二叉树并建立无向邻接表 g；第二趟显式栈从 start 出发模拟后序遍历（state=0 入栈子节点，state=1 汇总子节点最大深度 + 1）。
+// 【图示推演】
+// 显式栈后序状态流转 (node, fa, state)：
+//   弹出 (u, fa, 0) -> 重新压入 (u, fa, 1)，再压入所有非 fa 邻接点 (v, u, 0)
+//   当所有子节点 v 计算完 dist[v] 后，弹出 (u, fa, 1)
+//   更新 dist[u] = max(1 + dist[v])，最终返回 dist[start]
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点入栈出栈常数次，每条边遍历常数次。
+// 空间复杂度：O(n)，用于存储邻接表、显式栈及距离映射 dist。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * public class TreeNode {
@@ -35,6 +52,7 @@ class Solution {
             TreeNode node = cur.node;
             TreeNode fa = cur.fa;
             if (fa != null) {
+                // 显式栈先序遍历，双向添加父子邻接边
                 g.computeIfAbsent(node.val, k -> new ArrayList<>()).add(fa.val);
                 g.computeIfAbsent(fa.val, k -> new ArrayList<>()).add(node.val);
             }
@@ -53,6 +71,7 @@ class Solution {
             int node = cur[0], fa = cur[1], state = cur[2];
             List<Integer> nxts = g.getOrDefault(node, List.of());
             if (state == 0) {
+                // 进入节点时压入退出帧 state=1 及各子邻接点
                 walk.push(new int[] {node, fa, 1});
                 for (int i = nxts.size() - 1; i >= 0; --i) {
                     int nxt = nxts.get(i);
@@ -64,6 +83,7 @@ class Solution {
                 int best = 0;
                 for (int nxt : nxts) {
                     if (nxt != fa) {
+                        // 退出节点时汇总子节点最大距离并记录到 dist
                         best = Math.max(best, 1 + dist.get(nxt));
                     }
                 }

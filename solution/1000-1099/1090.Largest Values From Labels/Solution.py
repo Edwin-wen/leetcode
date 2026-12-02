@@ -1,10 +1,32 @@
+# ============================================================================
+# 1090. 受标签影响的最大值 - 方法一：贪心 + 排序 + 哈希表
+#
+# 【算法思路】
+# 要使选出子集的值之和最大，在满足总数不超过 numWanted 且同一标签最多选 useLimit 次的前提下，应贪心地优先选择数值大的元素。
+# 将 (value, label) 配对后按 value 降序排列，顺序遍历并使用哈希表记录各标签已选次数，未达上限则选入，选满 numWanted 个即停止。
+#
+# 【图示推演】
+# values = [5,4,3,2,1], labels = [1,1,2,2,3], numWanted = 3, useLimit = 1
+# 按值降序：(5,1), (4,1), (3,2), (2,2), (1,3)
+#   选 (5,1) -> cnt[1]=1 <= 1, num=1, ans=5
+#   跳 (4,1) -> cnt[1]=1 已达上限
+#   选 (3,2) -> cnt[2]=1 <= 1, num=2, ans=8
+#   跳 (2,2) -> cnt[2]=1 已达上限
+#   选 (1,3) -> cnt[3]=1 <= 1, num=3, ans=9 (达 numWanted 结束)
+#
+# 【复杂度分析】
+# 时间复杂度 O(n log n)，空间复杂度 O(n)，其中 n 为元素数量。
+# ============================================================================
+
 class Solution:
     def largestValsFromLabels(
         self, values: list[int], labels: list[int], numWanted: int, useLimit: int
     ) -> int:
         ans = num = 0
         cnt = Counter()
+        # 将数值与标签配对后按数值降序排序并遍历
         for v, l in sorted(zip(values, labels), reverse=True):
+            # 若该标签使用次数未超过 useLimit，则贪心选入答案
             if cnt[l] < useLimit:
                 cnt[l] += 1
                 num += 1

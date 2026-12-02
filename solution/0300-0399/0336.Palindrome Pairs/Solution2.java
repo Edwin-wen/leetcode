@@ -1,7 +1,28 @@
+// clang-format off
+// ============================================================================
+// 336. 回文对 - 方法二：前缀树（Trie 逆向匹配）
+//
+// 【算法思路】
+// 方法一在每个切点都需要生成整段子串的逆串并做字符串哈希；改用前缀树（Trie）存储所有正序单词及其下标后，可在验证一侧为回文的同时，将另一侧字符从右向左直接沿着 Trie 向下匹配，从而省去每次构造逆序字符串对象的开销。
+// 具体地：对单词 w 的每个切分点 j，若后缀 w[j..m-1] 是回文，则在 Trie 中倒序检索前缀 w[0..j-1]；若 j > 0 且前缀 w[0..j-1] 是回文，则在 Trie 中倒序检索后缀 w[j..m-1]。匹配到非空单词下标 k != i 即构成回文对。
+//
+// 【图示推演】
+// 以 words = [「bat」, 「tab」, 「lls」, 「s」] 为例：
+//   Trie 存入: b->a->t(0), t->a->b(1), l->l->s(2), s(3)
+//   扫描 「lls」(i=2), j=2: 前缀 「ll」 是回文, 在 Trie 逆向查找后缀 「s」 -> 命中节点 3 -> 加入 [3, 2]
+//   扫描 「bat」(i=0), j=3: 后缀 「」 是回文, 在 Trie 逆向查找 「bat」 (即 t->a->b) -> 命中 1 -> 加入 [0, 1]
+//
+// 【复杂度分析】
+// 时间复杂度：O(n * L^2)，其中 n 为单词数，L 为最大单词长度。
+// 空间复杂度：O(n * L)，前缀树节点总数为所有单词长度之和量级。
+// ============================================================================
+// clang-format on
+
 class Trie {
     Trie[] children = new Trie[26];
     Integer v;
 
+    // 将正序单词 w 及其下标 i 插入前缀树
     void insert(String w, int i) {
         Trie node = this;
         for (char c : w.toCharArray()) {
@@ -14,6 +35,7 @@ class Trie {
         node.v = i;
     }
 
+    // 沿区间 [i, j] 从右往左在 Trie 中匹配（等价于检索该子串的逆序串）
     Integer search(String w, int i, int j) {
         Trie node = this;
         for (int k = j; k >= i; --k) {
@@ -39,12 +61,14 @@ class Solution {
             String w = words[i];
             int m = w.length();
             for (int j = 0; j <= m; ++j) {
+                // 后缀 w[j..m-1] 为回文时，逆向检索前缀 w[0..j-1]
                 if (isPalindrome(w, j, m - 1)) {
                     Integer k = trie.search(w, 0, j - 1);
                     if (k != null && k != i) {
                         ans.add(Arrays.asList(i, k));
                     }
                 }
+                // j > 0 且前缀 w[0..j-1] 为回文时，逆向检索后缀 w[j..m-1]
                 if (j != 0 && isPalindrome(w, 0, j - 1)) {
                     Integer k = trie.search(w, j, m - 1);
                     if (k != null && k != i) {
@@ -66,6 +90,7 @@ class Solution {
     //     return true;
     // }
 
+    // 双指针判定区间 [start, end] 是否为回文
     private boolean isPalindrome(String w, int start, int end) {
         int i = start, j = end;
         for (; i < j; ++i, --j) {

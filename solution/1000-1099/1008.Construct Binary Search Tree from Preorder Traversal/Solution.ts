@@ -1,3 +1,17 @@
+// ============================================================================
+// 1008. 前序遍历构造二叉搜索树 - 方法一：DFS + 二分查找
+// 【算法思路】
+// 二叉搜索树的前序遍历序列具有「根节点 + 全小于根的左子树 + 全大于根的右子树」的分段结构。
+// 设计递归函数 dfs(i, j) 构造区间 [i, j] 对应的 BST：以 preorder[i] 为根，在 [i + 1, j] 中用二分查找定位第一个大于 preorder[i] 的下标 l（右子树起点），再分别递归构造左子树 dfs(i + 1, l - 1) 和右子树 dfs(l, j)。
+// 【图示推演】
+// 示例：preorder = [8, 5, 1, 7, 10, 12]
+//   dfs(0, 5): 根=8，二分找到第一个 >8 的下标 l=4 (值 10)
+//   左子树 dfs(1, 3) -> [5, 1, 7]: 根=5，左=[1]，右=[7]
+//   右子树 dfs(4, 5) -> [10, 12]: 根=10，左=null，右=[12]
+// 【复杂度分析】
+// 时间复杂度：O(n log n)，每个节点执行一次二分查找。空间复杂度：O(h)，h 为树高（最坏 O(n)）。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * class TreeNode {
@@ -17,8 +31,10 @@ function bstFromPreorder(preorder: number[]): TreeNode | null {
         if (i > j) {
             return null;
         }
+        // 区间首元素为当前子树的根节点
         const root = new TreeNode(preorder[i]);
         let [l, r] = [i + 1, j + 1];
+        // 二分定位第一个大于 preorder[i] 的位置划分左右子树
         while (l < r) {
             const mid = (l + r) >> 1;
             if (preorder[mid] > preorder[i]) {
@@ -27,6 +43,7 @@ function bstFromPreorder(preorder: number[]): TreeNode | null {
                 l = mid + 1;
             }
         }
+        // 递归构造左右子树
         root.left = dfs(i + 1, l - 1);
         root.right = dfs(l, j);
         return root;

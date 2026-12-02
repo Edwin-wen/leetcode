@@ -1,14 +1,34 @@
+// ============================================================================
+// 1055. 形成字符串的最短路径 - 方法一：贪心双指针
+//
+// 【算法思路】
+// 要把 target 拆分成最少个数的 source 子序列，每一轮都应贪心地从 source 头部开始扫描，在一次遍历中尽可能多地连续匹配 target 的当前前缀。
+// 用指针 j 指向 target 当前待匹配字符，i 从 0 扫到 source 末尾：每当 source[i] == target[j] 时两指针同时右移；一轮扫描若 j 毫无推进，说明 source 中不存在 target[j]，直接返回 -1。
+//
+// 【图示推演】
+// source = 「abc」, target = 「abcbc」
+// 第 1 轮 (j=0): i 扫「abc」依次匹配 target[0..2]=「abc」, j 推进到 3, ans=1
+// 第 2 轮 (j=3): i 扫「abc」在 i=1,2 匹配 target[3..4]=「bc」, j 推进到 5==n, ans=2
+// 返回 ans = 2
+//
+// 【复杂度分析】
+// 时间复杂度：O(m * n)，最坏每轮仅匹配 1 个字符；空间复杂度：O(1)。
+// ============================================================================
+
 func shortestWay(source string, target string) int {
 	m, n := len(source), len(target)
 	ans, j := 0, 0
 	for j < n {
+		// ok 标志记录本轮扫描 source 是否至少推进了一次 j
 		ok := false
 		for i := 0; i < m && j < n; i++ {
+			// 贪心消耗当前 source 子序列能匹配的最多 target 字符
 			if source[i] == target[j] {
 				ok = true
 				j++
 			}
 		}
+		// 本轮零匹配说明 target[j] 不存在于 source 中
 		if !ok {
 			return -1
 		}

@@ -1,3 +1,21 @@
+// ============================================================================
+// 1970. 你能穿过矩阵的最后一天 - 方法二：倒序恢复 + 并查集
+//
+// 【算法思路】
+// 1. 相比二分重复建图，可逆向思考：初始假设所有格子均为水域 1，从最后一天倒序遍历 cells，逐日将格子恢复为陆地 0。
+// 2. 建立包含 mn + 2 个节点的并查集，增设虚拟源点 s = mn 连接顶行陆地、虚拟汇点 t = mn + 1 连接底行陆地。
+// 3. 每恢复一个陆地格子，将其与上下左右已恢复的陆地合并；一旦 s 与 t 首次连通，当前下标 i 即为最后可通行的天数。
+//
+// 【图示推演】
+// 示例：row = 2, col = 2, cells = [[1,1],[2,1],[1,2],[2,2]]
+//   i=3 恢复 (1,1) 连 t；i=2 恢复 (0,1) 连 s 且与 (1,1) 合并
+//   此时 find(s) == find(t) 首次成立 -> 返回 i = 2
+//
+// 【复杂度分析】
+// 时间复杂度：O(mn * α(mn))，其中 α 为反阿克曼函数，每个格子仅恢复与合并常数次。
+// 空间复杂度：O(mn)，用于存储并查集与网格状态。
+// ============================================================================
+
 struct UnionFind {
     p: Vec<usize>,
     size: Vec<usize>,
@@ -16,6 +34,7 @@ impl UnionFind {
     fn find(&mut self, x: usize) -> usize {
         if self.p[x] != x {
             let px = self.p[x];
+            // 路径压缩查找根节点
             self.p[x] = self.find(px);
         }
         self.p[x]
@@ -54,6 +73,7 @@ impl Solution {
         loop {
             let x = (cells[i as usize][0] - 1) as usize;
             let y = (cells[i as usize][1] - 1) as usize;
+            // 倒序将第 i 天的水域恢复为陆地
             g[x][y] = 0;
 
             for j in 0..4 {
@@ -65,6 +85,7 @@ impl Solution {
                     && ny < col as i32
                     && g[nx as usize][ny as usize] == 0
                 {
+                    // 与四周已恢复的陆地格子合并连通块
                     uf.union(x * col + y, nx as usize * col + ny as usize);
                 }
             }
@@ -75,6 +96,7 @@ impl Solution {
             if x == row - 1 {
                 uf.union(t, x * col + y);
             }
+            // 虚拟顶底节点首次连通，返回最后可通行天数 i
             if uf.find(s) == uf.find(t) {
                 return i;
             }

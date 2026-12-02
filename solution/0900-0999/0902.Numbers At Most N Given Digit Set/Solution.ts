@@ -1,20 +1,43 @@
+// ============================================================================
+// 902. 最大为 N 的数字组合 - 方法一：数位 DP
+// 【算法思路】
+// 1. 将上界 n 转为长度为 m 的字符串 s，并用哈希集合 nums 存储允许使用的数字，以便 O(1) 判断。
+// 2. 设计记忆化搜索 dfs(i, lead, limit)：处理到第 i 位，lead 表示前 i 位是否全为前导零，limit 表示是否受 s[i] 上界约束。
+// 3. 枚举当前位数字 j ∈ [0, up]：若 j=0 且仍处于前导零状态，则继续保持 lead=true；否则仅当 j ∈ nums 时才可填入并置 lead=false。
+// 4. 仅对不受上界限制且非前导零的状态 (!lead && !limit) 进行记忆化缓存 f[i]，避免重复计算。
+// 【图示推演】
+// 以 digits = [「1」,「3」], n = 25 (s = 「25」) 为例：
+//   dfs(0, lead=T, limit=T), up=2：
+//     ├─ j=0 (前导零) -> dfs(1, T, F): 可填 1, 3 -> 2 个一位数 (1, 3)
+//     └─ j=1 (∈nums)  -> dfs(1, F, F): 可填 1, 3 -> 2 个两位数 (11, 13)
+//   总计 2 + 2 = 4 个有效正整数。
+// 【复杂度分析】
+// 时间复杂度：O(m * D)，其中 m = log10(n) 为 n 的位数，D = 10 为十进制基数。
+// 空间复杂度：O(m)，记忆化数组与递归栈空间均为 O(m)。
+// ============================================================================
+
 function atMostNGivenDigitSet(digits: string[], n: number): number {
     const s = n.toString();
     const m = s.length;
     const f: number[] = Array(m).fill(-1);
     const nums = new Set<number>(digits.map(d => parseInt(d)));
     const dfs = (i: number, lead: boolean, limit: boolean): number => {
+        // 处理完所有数位，非前导零才构成合法正整数
         if (i >= m) {
             return lead ? 0 : 1;
         }
+        // 非前导零且不受上界限制时，直接复用记忆化结果
         if (!lead && !limit && f[i] !== -1) {
             return f[i];
         }
+        // 受上界限制时最多填到 s[i]，否则可填到 9
         const up = limit ? +s[i] : 9;
         let ans = 0;
         for (let j = 0; j <= up; ++j) {
+            // 前导零可继续填 0，表示构造位数更短的数
             if (!j && lead) {
                 ans += dfs(i + 1, true, limit && j === up);
+            // 填入 digits 中允许的数字，并解除前导零状态
             } else if (nums.has(j)) {
                 ans += dfs(i + 1, false, limit && j === up);
             }

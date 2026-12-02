@@ -1,3 +1,26 @@
+// ============================================================================
+// 369. 给单链表加一 - 方法一：哑结点 + 寻找最后非 9 节点
+//
+// 【算法思路】
+// 链表高位在前、低位在后，加一产生的进位只会影响末尾连续的一段 9，
+// 并使紧邻这段连续 9 左侧的那个非 9 数字加 1，而该位置右侧的所有 9 全部变为 0。
+// 为了统一处理全为 9（如 9 -> 9 -> 9 进位成 1 -> 0 -> 0 -> 0）的情况，在 head 前增设值为 0 的虚拟头节点 dummy。
+// 从头遍历链表，记录最后一个值不为 9 的节点 target（初值为 dummy）。
+// 遍历结束后令 target.val += 1，并将其后的全部节点置 0；若 dummy.val 变为 1 则返回 dummy，否则返回 dummy.next。
+//
+// 【图示推演】
+// 示例 1：dummy(0) -> 1 -> 2 -> 9 -> 9
+//   扫描过程：最后一个非 9 节点为 2（target 指向 2）
+//   target.val++ 并将其后节点归零：dummy(0) -> 1 -> 3 -> 0 -> 0
+//   dummy.val == 0，返回 dummy.next 即 [1, 3, 0, 0]。
+// 示例 2：dummy(0) -> 9 -> 9
+//   扫描过程：无非 9 节点，target 仍指向 dummy
+//   target.val++ 并将其后节点归零：dummy(1) -> 0 -> 0，返回 dummy 即 [1, 0, 0]。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，最多遍历链表两遍；空间复杂度：O(1)，仅使用常数个指针。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * type ListNode struct {
@@ -6,14 +29,17 @@
  * }
  */
 func plusOne(head *ListNode) *ListNode {
+	// 设置虚拟头节点 dummy，初值 0，作为全 9 链表进位时的兜底节点
 	dummy := &ListNode{0, head}
 	target := dummy
 	for head != nil {
+		// 记录链表中最靠右的非 9 节点 target
 		if head.Val != 9 {
 			target = head
 		}
 		head = head.Next
 	}
+	// target 加 1 后，将其后续节点（原末尾连续的 9）逐一置 0
 	target.Val++
 	for target = target.Next; target != nil; target = target.Next {
 		target.Val = 0

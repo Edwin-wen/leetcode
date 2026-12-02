@@ -1,13 +1,34 @@
+# ============================================================================
+# 916. 单词子集 - 方法一：计数
+#
+# 【算法思路】
+# 1. 单词 a 是通用单词，当且仅当对 words2 中所有单词 b，a 中每个字母的出现次数都不小于 b 中该字母的出现次数。
+# 2. 将 words2 的所有约束合并为一个长度为 26 的数组 cnt：cnt[c] 记录字母 c 在 words2 单个单词中出现次数的最大值。
+# 3. 遍历 words1 中每个单词 a，统计其字母频次 t，若对所有 26 个字母均有 t[i] >= cnt[i]，则将 a 加入结果。
+#
+# 【图示推演】
+# 以 words1 = [「amazon」,「apple」,「leetcode」], words2 = [「lc」,「eo」] 为例：
+#   合并 words2 需求：cnt = {l:1, c:1, e:1, o:1}
+#   检查 「amazon」: 缺 l,c,e -> 不满足
+#   检查 「leetcode」: {l:1, e:3, t:1, c:1, o:1, d:1} >= cnt -> 满足，加入答案。
+#
+# 【复杂度分析】
+# - 时间复杂度：O(L1 + L2 + 26 * (m + n))，其中 L1、L2 分别为 words1、words2 的总字符数。
+# - 空间复杂度：O(1)，仅使用固定大小 26 的计数数组（不计返回值）。
+# ============================================================================
+
 class Solution:
     def wordSubsets(self, words1: list[str], words2: list[str]) -> list[str]:
         cnt = Counter()
         for b in words2:
             t = Counter(b)
             for c, v in t.items():
+                # 合并 words2 中每个字母的最大需求次数
                 cnt[c] = max(cnt[c], v)
         ans = []
         for a in words1:
             t = Counter(a)
+            # 检查当前单词 a 是否覆盖所有字母的最大需求
             if all(v <= t[c] for c, v in cnt.items()):
                 ans.append(a)
         return ans

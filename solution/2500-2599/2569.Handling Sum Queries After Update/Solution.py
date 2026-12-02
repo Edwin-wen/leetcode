@@ -1,3 +1,24 @@
+# ============================================================================
+# 2569. 更新数组后处理求和查询 - 方法一：线段树
+#
+# 【算法思路】
+# 操作 3 仅查询 nums2 所有元素的总和，操作 2 使 nums2 总和增加 p * sum(nums1)，
+# 因此无需维护 nums2 的每个元素，只需用一个 64 位整数 s 实时记录 sum(nums2)。
+# 核心瓶颈在于操作 1 对 nums1 的区间 [l, r] 执行 0/1 翻转：使用带懒标记（lazy）的线段树维护 nums1 的区间和（1 的个数）。
+# 整段翻转时，将 lazy 异或 1，区间和更新为 (r - l + 1) - s；操作 2 查询根节点总和并累加 p * sum(nums1) 到 s。
+#
+# 【图示推演】
+# 以 nums1 = [1, 0, 1], nums2 = [0, 0, 0], queries = [[1,1,1],[2,1,0],[3,0,0]] 为例：
+#   初始：s = 0，线段树根区间 [1,3] 和为 2
+#   [1,1,1]：翻转 1-based [2,2] -> 根区间和变为 3
+#   [2,1,0]：s += 1 * query(1,1,3) = 0 + 3 = 3
+#   [3,0,0]：记录当前 s = 3，最终返回 [3]。
+#
+# 【复杂度分析】
+# 时间复杂度：O(n + m log n)，其中 n 为数组长度，m 为操作次数，建树 O(n)，每次区间修改/查询 O(log n)。
+# 空间复杂度：O(n)，线段树节点数组占用 4n 空间。
+# ============================================================================
+
 class Node:
     def __init__(self):
         self.l = self.r = 0
@@ -23,6 +44,7 @@ class SegmentTree:
 
     def modify(self, u, l, r):
         if self.tr[u].l >= l and self.tr[u].r <= r:
+            # 区间完全覆盖时打上翻转懒标记并更新区间和为长度减原和
             self.tr[u].lazy ^= 1
             self.tr[u].s = self.tr[u].r - self.tr[u].l + 1 - self.tr[u].s
             return
@@ -50,6 +72,7 @@ class SegmentTree:
         self.tr[u].s = self.tr[u << 1].s + self.tr[u << 1 | 1].s
 
     def pushdown(self, u):
+        # 将翻转懒标记下传至左右子节点并重置当前标记
         if self.tr[u].lazy:
             mid = (self.tr[u].l + self.tr[u].r) >> 1
             self.tr[u << 1].s = mid - self.tr[u].l + 1 - self.tr[u << 1].s
@@ -70,6 +93,7 @@ class Solution:
             if op == 1:
                 tree.modify(1, a + 1, b + 1)
             elif op == 2:
+                # 操作 2 直接用线段树查询 nums1 总和并累加到 s
                 s += a * tree.query(1, 1, len(nums1))
             else:
                 ans.append(s)

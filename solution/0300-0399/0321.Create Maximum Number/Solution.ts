@@ -1,13 +1,35 @@
+// ============================================================================
+// 321. 拼接最大数 - 方法一：枚举 + 单调栈
+//
+// 【算法思路】
+// 需要从两个数组中各自按相对顺序选出共 k 个数字，拼接成字典序最大的数组。
+// 枚举从 nums1 中选取 x 个数字，则从 nums2 中选取 k - x 个数字，其中 max(0, k - n) <= x <= min(k, m)。
+// 对于每组长度分配，分别用单调递减栈求出 nums1 长度为 x、nums2 长度为 k - x 的最大子序列；
+// 随后按字典序归并两个子序列（遇到相同数字时需向后比较整个后缀大小，避免短视选择导致后续吃亏），取所有方案中的最大值。
+//
+// 【图示推演】
+// 以 nums1 = [3, 4, 6, 5], nums2 = [9, 1, 2, 5, 8, 3], k = 5 为例：
+//   x = 2: f(nums1, 2) = [6, 5]     f(nums2, 3) = [9, 8, 3]
+//   归并过程：比较 [6,5] 与 [9,8,3] -> 取 9 -> 取 8 -> 取 6 -> 取 5 -> 取 3
+//   合并结果：[9, 8, 6, 5, 3]  (在所有合法 x 中字典序最大)
+//
+// 【复杂度分析】
+// 时间复杂度：O(k * (m + n + k^2))，枚举 O(k) 次分配，单调栈耗时 O(m + n)，最坏情况归并比较耗时 O(k^2)。
+// 空间复杂度：O(k)，用于存储单调栈和归并后的候选子序列。
+// ============================================================================
+
 function maxNumber(nums1: number[], nums2: number[], k: number): number[] {
     const m = nums1.length;
     const n = nums2.length;
     const l = Math.max(0, k - n);
     const r = Math.min(k, m);
     let ans: number[] = Array(k).fill(0);
+    // 枚举从 nums1 选取的元素个数 x
     for (let x = l; x <= r; ++x) {
         const arr1 = f(nums1, x);
         const arr2 = f(nums2, k - x);
         const arr = merge(arr1, arr2);
+        // 比较合并结果与当前最优解的字典序
         if (compare(arr, ans, 0, 0)) {
             ans = arr;
         }
@@ -21,6 +43,7 @@ function f(nums: number[], k: number): number[] {
     let top = -1;
     let remain = n - k;
     for (const x of nums) {
+        // 栈顶更小且可丢弃位数 remain > 0 时弹出栈顶
         while (top >= 0 && stk[top] < x && remain > 0) {
             --top;
             --remain;
@@ -34,6 +57,7 @@ function f(nums: number[], k: number): number[] {
     return stk;
 }
 
+// 递归比较两数组从位置 i、j 起点的后缀字典序
 function compare(nums1: number[], nums2: number[], i: number, j: number): boolean {
     if (i >= nums1.length) {
         return false;
@@ -56,6 +80,7 @@ function merge(nums1: number[], nums2: number[]): number[] {
     const ans: number[] = Array(m + n).fill(0);
     let i = 0;
     let j = 0;
+    // 按后缀字典序贪心归并两个子序列
     for (let k = 0; k < m + n; ++k) {
         if (compare(nums1, nums2, i, j)) {
             ans[k] = nums1[i++];

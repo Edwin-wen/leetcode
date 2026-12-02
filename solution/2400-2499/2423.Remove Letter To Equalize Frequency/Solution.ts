@@ -1,3 +1,18 @@
+// ============================================================================
+// 2423. 删除字符使频率相同 - 方法一：计数 + 枚举
+// 【算法思路】
+// 先用长度为 26 的数组（或哈希表）cnt 统计字符串 word 中每个小写字母的出现次数。
+// 枚举每一个出现过的字母（cnt[i] > 0），尝试将其频次减 1（模拟删除该字母一次），然后检查剩余所有非零频次是否完全相等；若相等则直接返回 true，否则将频次加 1 恢复现场并继续尝试下一个字母。
+// 【图示推演】
+// 以 word = 「abcc」 为例，cnt = {a:1, b:1, c:2}：
+//   尝试删 'a' -> 剩余 {b:1, c:2}，频次不等
+//   尝试删 'b' -> 剩余 {a:1, c:2}，频次不等
+//   尝试删 'c' -> 剩余 {a:1, b:1, c:1}，所有非零频次均为 1 -> 返回 true
+// 【复杂度分析】
+// 时间复杂度：O(n + |Σ|^2)，其中 n 为字符串长度，|Σ| = 26 为字母表大小。
+// 空间复杂度：O(|Σ|)，用于存储 26 个字母的频次数组。
+// ============================================================================
+
 function equalFrequency(word: string): boolean {
     const cnt: number[] = new Array(26).fill(0);
     for (const c of word) {
@@ -5,6 +20,7 @@ function equalFrequency(word: string): boolean {
     }
     for (let i = 0; i < 26; ++i) {
         if (cnt[i]) {
+            // 模拟删除一次当前字母
             cnt[i]--;
             let x = 0;
             let ok = true;
@@ -12,6 +28,7 @@ function equalFrequency(word: string): boolean {
                 if (v === 0) {
                     continue;
                 }
+                // 检验剩余所有非零频次是否一致
                 if (x && v !== x) {
                     ok = false;
                     break;
@@ -21,6 +38,7 @@ function equalFrequency(word: string): boolean {
             if (ok) {
                 return true;
             }
+            // 恢复当前字母频次继续枚举
             cnt[i]++;
         }
     }

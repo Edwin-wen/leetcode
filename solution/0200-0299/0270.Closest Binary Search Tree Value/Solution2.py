@@ -1,3 +1,22 @@
+# ============================================================================
+# 270. 最接近的二叉搜索树值 - 方法二：BST 定向迭代
+#
+# 【算法思路】
+# 沿二叉搜索树根到叶子的单条搜索路径天然是尾递归结构，可以直接改写为 while 循环迭代。
+# 从根节点出发，循环内更新与 target 差值更小（或差值相等且节点值更小）的候选 ans，并根据 target < root.val 决定向 root.left 或 root.right 移动，将空间复杂度降至 O(1)。
+#
+# 【图示推演】
+# 以 root = [4, 2, 5, 1, 3], target = 3.714286 为例：
+#   初始 ans=4, diff=+inf, root=4
+#   步 1 (root=4): |4-3.714|=0.286 -> ans=4, diff=0.286; 3.714 < 4 => root=2
+#   步 2 (root=2): |2-3.714|=1.714 -> 不更新; 3.714 >= 2 => root=3
+#   步 3 (root=3): |3-3.714|=0.714 -> 不更新; 3.714 >= 3 => root=null 退出 => 返回 4
+#
+# 【复杂度分析】
+# 时间复杂度：O(h)，仅沿一条从根向下的路径搜索，h 为树高。
+# 空间复杂度：O(1)，无需递归栈。
+# ============================================================================
+
 # Definition for a binary tree node.
 # class TreeNode:
 #     def __init__(self, val=0, left=None, right=None):
@@ -6,11 +25,14 @@
 #         self.right = right
 class Solution:
     def closestValue(self, root: Optional[TreeNode], target: float) -> int:
+        # 初始化最优值与最小差值上界
         ans, diff = root.val, inf
         while root:
             nxt = abs(root.val - target)
+            # 距离更小或相等且节点值更小时更新最佳记录
             if nxt < diff or (nxt == diff and root.val < ans):
                 diff = nxt
                 ans = root.val
+            # 按 BST 有序性质迭代移动到下一层节点
             root = root.left if target < root.val else root.right
         return ans

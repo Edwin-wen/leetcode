@@ -1,3 +1,22 @@
+// ============================================================================
+// 417. 太平洋大西洋水流问题 - 方法一：多源 BFS 逆流搜索
+//
+// 【算法思路】
+// 正向从每个格子往低处流水需要重复探索大量公共路径。逆向思考：水只能从高处或等高处流向低处，因此从太平洋边界（左、上）和大西洋边界（右、下）各自出发，逆流向「高度不低于当前格」的邻格爬坡。
+// 分别用队列 q1、q2 和访问矩阵 vis1、vis2 对两大洋执行多源广度优先搜索（BFS）。
+// 搜索结束后，同时被 vis1[i][j] 和 vis2[i][j] 标记为 true 的单元格即为雨水可同时流向太平洋和大西洋的坐标。
+//
+// 【图示推演】
+// 逆流规则：当前格 (x, y) -> 邻格 (nx, ny) 需满足 heights[nx][ny] >= heights[x][y]
+//   太平洋边界 (上边 & 左边) ===多源 BFS===> 标记 vis1
+//   大西洋边界 (下边 & 右边) ===多源 BFS===> 标记 vis2
+//   最终答案 = { (i, j) | vis1[i][j] && vis2[i][j] }
+//
+// 【复杂度分析】
+// 时间复杂度：O(mn)，两次 BFS 中每个单元格最多入队一次。
+// 空间复杂度：O(mn)，两个布尔访问矩阵与队列最多存储 mn 个元素。
+// ============================================================================
+
 use std::collections::VecDeque;
 
 impl Solution {
@@ -9,12 +28,14 @@ impl Solution {
         let mut q2 = VecDeque::new();
         let dirs = [-1, 0, 1, 0, -1];
 
+        // 左右边界入队作为初始水源边界
         for i in 0..m {
             q1.push_back((i, 0));
             vis1[i][0] = true;
             q2.push_back((i, n - 1));
             vis2[i][n - 1] = true;
         }
+        // 上下边界入队作为初始水源边界
         for j in 0..n {
             q1.push_back((0, j));
             vis1[0][j] = true;
@@ -32,6 +53,7 @@ impl Solution {
                         && ny >= 0
                         && ny < n as i32
                         && !vis[nx as usize][ny as usize]
+                        // 逆流扩展要求邻格高度 >= 当前格高度
                         && heights[nx as usize][ny as usize] >= heights[x][y]
                     {
                         vis[nx as usize][ny as usize] = true;
@@ -47,6 +69,7 @@ impl Solution {
         let mut ans = vec![];
         for i in 0..m {
             for j in 0..n {
+                // 收集 vis1 与 vis2 均标记为 true 的坐标
                 if vis1[i][j] && vis2[i][j] {
                     ans.push(vec![i as i32, j as i32]);
                 }

@@ -1,3 +1,22 @@
+// ============================================================================
+// 445. 两数相加 II - 方法一：链表翻转
+//
+// 【算法思路】
+// 链表高位在前而加法需从最低位开始进位，因此先分别翻转两条输入链表 l1 与 l2，使个位对齐在链表头部。
+// 随后按位同步遍历两条翻转后的链表并维护进位 sum，依次生成新节点尾插到结果链表中，直到两链表均耗尽且进位为 0。
+// 最后将得到的结果链表再翻转一次，恢复高位在前的顺序并返回。
+//
+// 【图示推演】
+// 以 l1 = [7, 2, 4, 3], l2 = [5, 6, 4] 为例：
+// 1) 翻转输入: l1 -> [3, 4, 2, 7], l2 -> [4, 6, 5]
+// 2) 逐位相加: 3+4=7 -> 4+6=10(写0进1) -> 2+5+1=8 -> 7(无进位)，得 [7, 0, 8, 7]
+// 3) 翻转结果: [7, 0, 8, 7] -> [7, 8, 0, 7]
+//
+// 【复杂度分析】
+// 时间复杂度：O(max(m, n))，三次翻转与一次相加均为线性遍历。
+// 空间复杂度：O(1)，原地翻转链表指针，不计入返回链表空间时仅用常数额外变量。
+// ============================================================================
+
 // Definition for singly-linked list.
 // #[derive(PartialEq, Eq, Clone, Debug)]
 // pub struct ListNode {
@@ -15,6 +34,7 @@
 //   }
 // }
 impl Solution {
+    // 迭代翻转单链表，将原链表指针逐个反向链接
     fn reverse(mut head: Option<Box<ListNode>>) -> Option<Box<ListNode>> {
         let mut pre = None;
         while let Some(mut node) = head {
@@ -30,6 +50,7 @@ impl Solution {
         mut l1: Option<Box<ListNode>>,
         mut l2: Option<Box<ListNode>>,
     ) -> Option<Box<ListNode>> {
+        // 先将 l1 和 l2 翻转，使低位位于链表头部便于对齐相加
         l1 = Self::reverse(l1);
         l2 = Self::reverse(l2);
         let mut dummy = Some(Box::new(ListNode::new(0)));
@@ -44,10 +65,12 @@ impl Solution {
                 sum += node.val;
                 l2 = node.next;
             }
+            // 计算当前位并尾插到结果链表，更新进位 sum /= 10
             cur.as_mut().unwrap().next = Some(Box::new(ListNode::new(sum % 10)));
             cur = &mut cur.as_mut().unwrap().next;
             sum /= 10;
         }
+        // 再次翻转结果链表，恢复高位在前的输出格式
         Self::reverse(dummy.unwrap().next.take())
     }
 }

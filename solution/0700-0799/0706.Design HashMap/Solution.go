@@ -1,9 +1,31 @@
+// ============================================================================
+// 706. 设计哈希映射 - 方法一：静态数组实现
+//
+// 【算法思路】
+// 题目中键 key 与值 value 均位于非负区间 [0, 10^6]，且合法值非负，因此可以选用 -1 作为「键不存在」的哨兵标志。
+// 预先开辟长度为 1000001 的整型数组 data，构造时将所有位置初始化为 -1。
+// put(key, value) 直接令 data[key] = value；get(key) 直接返回 data[key]（未放入或已删除的位置恰好为 -1）；remove(key) 将 data[key] 恢复为 -1 即可。
+//
+// 【图示推演】
+// 示例：put(1, 1) -> put(2, 2) -> get(1) -> get(3) -> put(2, 1) -> remove(2) -> get(2)
+//   初始: data[*] = -1
+//   put(1,1), put(2,2) -> data[1]=1, data[2]=2
+//   get(1)=1, get(3)=-1
+//   put(2,1) -> data[2]=1
+//   remove(2) -> data[2]=-1 -> get(2)=-1
+//
+// 【复杂度分析】
+// - 时间复杂度：put、get、remove 每次操作均为严格 O(1)。
+// - 空间复杂度：O(U)，其中 U = 1000001 为键的值域大小。
+// ============================================================================
+
 type MyHashMap struct {
 	data []int
 }
 
 func Constructor() MyHashMap {
 	data := make([]int, 1000010)
+	// 将所有键值槽位初始化为哨兵 -1 表示空映射
 	for i := range data {
 		data[i] = -1
 	}
@@ -11,14 +33,17 @@ func Constructor() MyHashMap {
 }
 
 func (this *MyHashMap) Put(key int, value int) {
+	// 直接寻址更新或插入键值对
 	this.data[key] = value
 }
 
 func (this *MyHashMap) Get(key int) int {
+	// O(1) 返回对应槽位值
 	return this.data[key]
 }
 
 func (this *MyHashMap) Remove(key int) {
+	// 写回 -1 逻辑删除该键的映射
 	this.data[key] = -1
 }
 

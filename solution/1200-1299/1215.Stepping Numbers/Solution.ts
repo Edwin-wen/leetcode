@@ -1,5 +1,20 @@
+// ============================================================================
+// 1215. 步进数 - 方法一：BFS 按位生成
+// 【算法思路】
+// 1. 步进数的相邻位数字绝对差为 1，因此以 1..9 为起点进行广度优先搜索，每次取队首 v（末位为 x = v % 10），按先小后大顺序扩展 v*10 + (x-1)（若 x > 0）与 v*10 + (x+1)（若 x < 9）。
+// 2. BFS 生成的步进数天然按数值严格递增，出队时若 v > high 即可提前终止；若 v >= low 则收入答案（low == 0 时需先特判加入 0）。
+// 【图示推演】
+// low = 10, high = 15
+// 初始队列: [1, 2, ..., 9] (均 < 10 不收入，但继续扩展)
+// 1 扩展出 10, 12; 2 扩展出 21 (>15 停止)
+// 落入 [10, 15] 的结果: [10, 12]
+// 【复杂度分析】
+// 时间复杂度：O(2^D)，D 为 high 的十进制位数（D <= 10）；空间复杂度：O(2^D)。
+// ============================================================================
+
 function countSteppingNumbers(low: number, high: number): number[] {
     const ans: number[] = [];
+    // 特判 low === 0，先加入 0
     if (low === 0) {
         ans.push(0);
     }
@@ -9,6 +24,7 @@ function countSteppingNumbers(low: number, high: number): number[] {
     }
     while (q.length) {
         const v = q.shift()!;
+        // 队列出队严格递增，超过 high 即停止搜索
         if (v > high) {
             break;
         }
@@ -17,6 +33,7 @@ function countSteppingNumbers(low: number, high: number): number[] {
         }
         const x = v % 10;
         if (x > 0) {
+            // 末位减 1 和加 1 依次入队以维持递增顺序
             q.push(v * 10 + x - 1);
         }
         if (x < 9) {

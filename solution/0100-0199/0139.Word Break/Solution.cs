@@ -1,11 +1,33 @@
+// ============================================================================
+// 139. 单词拆分 - 方法一：哈希表 + 动态规划
+//
+// 【算法思路】
+// 将 wordDict 放入哈希集合 words 中便于快速查询子串是否合法。
+// 定义状态 f[i] 表示前缀 s[0..i-1]（长度为 i 的前缀）能否由词典中的单词拼接而成，边界 f[0] = true（空串合法）。
+// 按长度 i 从 1 到 n 递推：若存在分割点 j (0 <= j < i) 使得 f[j] 为真且子串 s[j..i-1] 在 words 中，则 f[i] = true，最终返回 f[n]。
+//
+// 【图示推演】
+// 示例：s = 「leetcode」, wordDict = [「leet」, 「code」]
+// f[0] = True
+// i=4: j=0 时 f[0]=True 且 s[0:4]=「leet」在字典中 -> f[4] = True
+// i=8: j=4 时 f[4]=True 且 s[4:8]=「code」在字典中 -> f[8] = True -> 返回 True
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n^3)，外两层循环枚举 (i, j) 共 O(n^2) 次，每次切片及哈希计算耗时 O(n)，n 为字符串长度。
+// - 空间复杂度：O(n + M)，DP 数组 f 占 O(n)，词典集合占 O(M)。
+// ============================================================================
+
 public class Solution {
     public bool WordBreak(string s, IList<string> wordDict) {
+        // 用 HashSet 存储字典以便快速判定子串命中
         var words = new HashSet<string>(wordDict);
         int n = s.Length;
         var f = new bool[n + 1];
+        // 空前缀默认可拆分
         f[0] = true;
         for (int i = 1; i <= n; ++i) {
             for (int j = 0; j < i; ++j) {
+                // 枚举切分点 j：前 j 位可拆且剩余子串 s[j..i) 成词则 f[i] = true
                 if (f[j] && words.Contains(s.Substring(j, i - j))) {
                     f[i] = true;
                     break;

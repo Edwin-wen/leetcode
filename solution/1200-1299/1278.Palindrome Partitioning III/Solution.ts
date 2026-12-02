@@ -1,5 +1,23 @@
+// ============================================================================
+// 1278. 分割回文串 III - 方法一：预处理区间代价 + 动态规划
+// 【算法思路】
+// 第一步预处理区间回文代价 g[i][j]：表示将子串 s[i..j] 修改为回文串所需的最少修改次数，转移为 g[i][j] = (s[i] != s[j]) + g[i+1][j-1]。
+// 第二步划分型 DP：定义 f[i][j] 表示将前 i 个字符 s[0..i-1] 分割成 j 个回文子串的最少修改次数。
+// 当 j = 1 时 f[i][1] = g[0][i-1]；当 j > 1 时枚举最后一段的起点 h（j - 1 <= h < i），转移为 f[i][j] = min(f[h][j-1] + g[h][i-1])。
+// 【图示推演】
+// 示例 1：s = 「abc」, k = 2
+//   1. 预处理 g：g[0][0]=0, g[0][1]=1(「ab」), g[0][2]=1(「abc」), g[1][2]=1(「bc」), g[2][2]=0
+//   2. DP 计算 f[3][2]（前 3 个字符分 2 段）：
+//      h=1: f[1][1] + g[1][2] = 0 + 1 = 1  (「a」|「bc」)
+//      h=2: f[2][1] + g[2][2] = 1 + 0 = 1  (「ab」|「c」)
+//   最终 f[3][2] = 1
+// 【复杂度分析】
+// 时间复杂度：O(n^2 * k)，预处理 g 为 O(n^2)，DP 转移为 O(n^2 * k)；空间复杂度：O(n^2 + nk)。
+// ============================================================================
+
 function palindromePartition(s: string, k: number): number {
     const n = s.length;
+    // 预处理每个区间 s[i..j] 变成回文串的最少修改次数
     const g: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
     for (let i = n - 1; i >= 0; i--) {
         for (let j = i + 1; j < n; j++) {
@@ -9,6 +27,7 @@ function palindromePartition(s: string, k: number): number {
             }
         }
     }
+    // f[i][j] 表示前 i 个字符分成 j 段的最少修改次数
     const f: number[][] = Array.from({ length: n + 1 }, () => Array(k + 1).fill(0));
     for (let i = 1; i <= n; i++) {
         for (let j = 1; j <= Math.min(i, k); j++) {
@@ -17,6 +36,7 @@ function palindromePartition(s: string, k: number): number {
             } else {
                 f[i][j] = 1 << 30;
                 for (let h = j - 1; h < i; h++) {
+                    // 枚举最后一段起始位置 h 并更新最小值
                     f[i][j] = Math.min(f[i][j], f[h][j - 1] + g[h][i - 1]);
                 }
             }

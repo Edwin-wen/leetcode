@@ -1,3 +1,24 @@
+// ============================================================================
+// 673. 最长递增子序列的个数 - 方法二：离散化 + 树状数组
+//
+// 【算法思路】
+// 方法一的瓶颈在于内层循环线性扫描所有满足 nums[j] < nums[i] 的前驱。可以将数组排序去重进行值域离散化（映射到 1..m），并用树状数组（Binary Indexed Tree）按值域下标维护前缀区间 [1, x] 内的「(最长递增子序列长度 v, 该长度的方案总数 cnt)」。
+// 顺次遍历原数组 nums 中的每个数 x：先二分查找其离散化排名 i，调用 tree.query(i - 1) 在 O(log n) 时间内汇总所有严格小于 x 的历史元素所构成的最佳长度 v 与方案数 cnt。
+// 随后以新长度 v + 1 和方案数 max(cnt, 1)（若无更小前驱则自身单独成长度为 1、方案数 1 的序列）更新树状数组位置 i。全部处理完成后，查询 tree.query(m) 即可得到全局最长序列的总条数。
+//
+// 【图示推演】
+// 示例：nums = [1, 3, 5, 4, 7]，离散化 arr = [1, 3, 4, 5, 7] (m = 5)
+// x=1(i=1): query(0)=(0,0) -> update(1, 1, 1)
+// x=3(i=2): query(1)=(1,1) -> update(2, 2, 1)
+// x=5(i=4): query(3)=(2,1) -> update(4, 3, 1)
+// x=4(i=3): query(2)=(2,1) -> update(3, 3, 1)
+// x=7(i=5): query(4)=(3,2) -> update(5, 4, 2) -> tree.query(5) 返回 (4, 2)，答案为 2
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log n)，排序去重与 n 次二分、树状数组查询/更新均耗时 O(log n)。
+// - 空间复杂度：O(n)，离散化数组与树状数组均占用线性空间。
+// ============================================================================
+
 class BinaryIndexedTree {
     private n: number;
     private c: number[];
@@ -9,6 +30,7 @@ class BinaryIndexedTree {
         this.d = Array(n + 1).fill(0);
     }
 
+    // 树状数组按长度最优原则更新最大长度 c 与方案数 d
     update(x: number, v: number, cnt: number): void {
         while (x <= this.n) {
             if (this.c[x] < v) {
@@ -21,6 +43,7 @@ class BinaryIndexedTree {
         }
     }
 
+    // 前缀查询 [1..x] 中的最大长度及其方案总数
     query(x: number): [number, number] {
         let v = 0;
         let cnt = 0;
@@ -38,6 +61,7 @@ class BinaryIndexedTree {
 }
 
 function findNumberOfLIS(nums: number[]): number {
+    // 去重并排序得到离散化值域数组 arr
     const arr: number[] = [...new Set(nums)].sort((a, b) => a - b);
     const m: number = arr.length;
     const tree: BinaryIndexedTree = new BinaryIndexedTree(m);
@@ -56,6 +80,7 @@ function findNumberOfLIS(nums: number[]): number {
     };
     for (const x of nums) {
         const i: number = search(x);
+        // 查出比当前值严格小的前缀 LIS 长度 v 与方案数 cnt，再更新自身
         const [v, cnt]: [number, number] = tree.query(i - 1);
         tree.update(i, v + 1, Math.max(cnt, 1));
     }

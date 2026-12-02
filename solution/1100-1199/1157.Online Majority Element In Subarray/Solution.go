@@ -1,3 +1,17 @@
+// ============================================================================
+// 1157. 子数组中占绝大多数的元素 - 方法一：线段树 + 摩尔投票 + 二分查找
+// 【算法思路】
+// 摩尔投票满足结合律：若两子区间的候选众数相同则票数相加，不同则票数相减并保留票数较大者。因此可用线段树维护任意区间的摩尔投票候选众数 x。
+// 同时用哈希表 d 记录每个值的所有有序下标；查询 [left, right] 时，先在线段树中查出唯一可能的候选众数 x，再在 d[x] 上二分统计其在 [left, right] 内的真实出现次数并与 threshold 比较。
+// 【图示推演】
+// 以 arr = [1, 1, 2, 2, 1, 1], query(0, 5, 4) 为例：
+//   线段树左半 [1,1,2] -> (1, 1)，右半 [2,1,1] -> (1, 1)
+//   合并得候选众数 x = 1（票数 2）
+//   在 d[1] = [0, 1, 4, 5] 中二分 [0, 5] 范围内下标个数 = 4 >= 4 -> 返回 1。
+// 【复杂度分析】
+// 时间复杂度：初始化 O(n)，单次查询 O(log n)；空间复杂度：O(n)。
+// ============================================================================
+
 type node struct {
 	l, r, x, cnt int
 }
@@ -45,6 +59,7 @@ func (t *segmentTree) query(u, l, r int) pair {
 		return t.query(u<<1|1, l, r)
 	}
 	left, right := t.query(u<<1, l, r), t.query(u<<1|1, l, r)
+	// 跨左右子区间查询时按摩尔投票规则合并候选与票数
 	if left.x == right.x {
 		left.cnt += right.cnt
 	} else if left.cnt >= right.cnt {
@@ -57,6 +72,7 @@ func (t *segmentTree) query(u, l, r int) pair {
 }
 
 func (t *segmentTree) pushup(u int) {
+	// pushup 合并左右子节点的候选众数
 	if t.tr[u<<1].x == t.tr[u<<1|1].x {
 		t.tr[u].x = t.tr[u<<1].x
 		t.tr[u].cnt = t.tr[u<<1].cnt + t.tr[u<<1|1].cnt
@@ -84,7 +100,9 @@ func Constructor(arr []int) MajorityChecker {
 }
 
 func (this *MajorityChecker) Query(left int, right int, threshold int) int {
+	// 线段树查询区间候选众数 x
 	x := this.tree.query(1, left+1, right+1).x
+	// 在有序下标列表 d[x] 上二分统计 [left, right] 内出现次数
 	l := sort.SearchInts(this.d[x], left)
 	r := sort.SearchInts(this.d[x], right+1)
 	if r-l >= threshold {

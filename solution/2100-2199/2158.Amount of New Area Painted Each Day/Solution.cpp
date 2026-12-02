@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 2158. 每天绘制新区域的数量 - 方法一：线段树
+//
+// 【算法思路】
+// 将每天绘制的半开区间 [start, end) 平移映射为闭区间 [start + 1, end]，使用动态开点线段树维护每个区间内已绘制的单位长度总数 v，以及区间全覆盖懒标记 add。
+// 对每一天的区间 [l, r]，先查询当前已绘制的长度 v = query(l, r)，当天新绘制区域即为 (r - l + 1) - v，再调用 modify(l, r, 1) 将整段标记为已绘制。
+//
+// 【图示推演】
+// 以 paint = [[1,4], [4,7], [5,8]] 为例（平移为闭区间 [2,4], [5,7], [6,8]）：
+//   第0天 [2,4]：query(2,4)=0 -> 新增 3-0=3 -> modify(2,4,1)
+//   第1天 [5,7]：query(5,7)=0 -> 新增 3-0=3 -> modify(5,7,1)
+//   第2天 [6,8]：query(6,8)=2 ([6,7]已涂) -> 新增 3-2=1 -> modify(6,8,1)
+//   返回 worklog = [3, 3, 1]
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log M)，其中 n 为绘制天数，M <= 10^5 为坐标值域上限，每次查询与修改均为 O(log M)。
+// - 空间复杂度：O(n log M)，动态开点线段树按需创建节点。
+// ============================================================================
+// clang-format on
+
 class Node {
 public:
     Node* left;
@@ -33,6 +54,7 @@ public:
     void modify(int l, int r, int v, Node* node) {
         if (l > r) return;
         if (node->l >= l && node->r <= r) {
+            // 当前节点区间被完全覆盖，已涂长度置为区间长度并打上懒标记
             node->v = node->r - node->l + 1;
             node->add = v;
             return;
@@ -68,6 +90,7 @@ public:
             Node* left = node->left;
             Node* right = node->right;
             left->v = left->r - left->l + 1;
+            // 动态开点并将父节点的全覆盖懒标记下推至左右子节点
             right->v = right->r - right->l + 1;
             left->add = node->add;
             right->add = node->add;
@@ -86,6 +109,7 @@ public:
             int l = paint[i][0] + 1;
             int r = paint[i][1];
             int v = tree->query(l, r);
+            // 当天新涂长度 = 区间总长度 - 查询到的已涂长度
             ans[i] = r - l + 1 - v;
             tree->modify(l, r, 1);
         }

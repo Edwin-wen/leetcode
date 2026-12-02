@@ -1,3 +1,20 @@
+// ============================================================================
+// 2476. 二叉搜索树最近节点查询 - 方法一：中序遍历 + 二分查找
+// 【算法思路】
+// 二叉搜索树（BST）的中序遍历结果是一个严格递增的有序数组 nums，先通过一次 DFS 中序遍历收集所有节点值。
+// 对于每个查询值 x，在有序数组 nums 上进行两次二分查找：第一个 >= x+1 的位置减 1 即为 <= x 的最大值下标 i；第一个 >= x 的位置即为 >= x 的最小值下标 j。
+// 若下标越界则对应结果填 -1，否则取出 nums[i] 和 nums[j] 组成答案。
+// 【图示推演】
+// BST 中序遍历得到有序数组: nums = [1, 2, 4, 6, 9, 13, 14, 15]
+// 查询 x = 5:
+//   lower_bound(5+1=6) -> 下标 3 (值 6) -> i = 3 - 1 = 2 -> mi = nums[2] = 4
+//   lower_bound(5)     -> 下标 3 (值 6) -> j = 3         -> mx = nums[3] = 6
+// 返回 [4, 6]。
+// 【复杂度分析】
+// 时间复杂度：O(n + q log n)，其中 n 为树节点数，q 为查询次数，中序遍历 O(n)，每次二分 O(log n)。
+// 空间复杂度：O(n)，存储中序有序数组与递归栈占用 O(n) 空间。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -14,12 +31,15 @@ func closestNodes(root *TreeNode, queries []int) (ans [][]int) {
 			return
 		}
 		dfs(root.Left)
+		// 中序遍历收集严格递增的节点值序列
 		nums = append(nums, root.Val)
 		dfs(root.Right)
 	}
 	dfs(root)
 	for _, x := range queries {
+		// 查找 <= x 的最大元素下标
 		i := sort.SearchInts(nums, x+1) - 1
+		// 查找 >= x 的最小元素下标
 		j := sort.SearchInts(nums, x)
 		mi, mx := -1, -1
 		if i >= 0 {

@@ -1,3 +1,25 @@
+// ============================================================================
+// 143. 重排链表 - 方法一：快慢指针 + 反转链表 + 合并链表
+//
+// 【算法思路】
+// 目标是将 L0->L1->...->Ln 重排为 L0->Ln->L1->Ln-1->...。
+// 1. 快慢指针定位链表中点 slow，并将中点后的后半段链表从 slow->next 处断开；
+// 2. 原地反转后半段链表，得到倒序链表 pre；
+// 3. 将前半段链表 cur 与反转后的后半段链表 pre 交替穿插合并。
+//
+// 【图示推演】
+// 以 head = [1, 2, 3, 4, 5] 为例：
+// 1. 找中点并断开：前半段 1->2->3，后半段 4->5
+// 2. 反转后半段：pre = 5->4
+// 3. 交替合并：
+//    第1轮：1->5->2->3 (剩余 pre=4)
+//    第2轮：1->5->2->4->3 (pre=null，合并完成)
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，找中点、反转后半段、合并两链表各线性扫描一次。
+// 空间复杂度：O(1)，全部操作通过原地调整指针完成。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * public class ListNode {
@@ -13,16 +35,19 @@ public class Solution {
     public void ReorderList(ListNode head) {
         ListNode slow = head;
         ListNode fast = head;
+        // 快慢指针寻找链表中点 slow
         while (fast.next != null && fast.next.next != null) {
             slow = slow.next;
             fast = fast.next.next;
         }
 
+        // 记录后半段起点并置 slow.next 为 null 完成分割
         ListNode cur = slow.next;
         slow.next = null;
         
         ListNode pre = null;
         while (cur != null) {
+            // 标准三指针原地反转后半段链表
             ListNode t = cur.next;
             cur.next = pre;
             pre = cur;
@@ -31,6 +56,7 @@ public class Solution {
         cur = head;
 
         while (pre != null) {
+            // 交替拼接前半段 cur 与后半段 pre 的节点
             ListNode t = pre.next;
             pre.next = cur.next;
             cur.next = pre;

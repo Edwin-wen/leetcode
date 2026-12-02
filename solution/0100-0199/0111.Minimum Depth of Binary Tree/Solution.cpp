@@ -1,3 +1,28 @@
+// clang-format off
+// ============================================================================
+// 111. 二叉树的最小深度 - 方法一：递归（分类讨论单侧空子树）
+//
+// 【算法思路】
+// 最小深度定义为根节点到最近叶子节点（左右孩子均为空的节点）路径上的节点数。
+// 需要特别注意单侧孩子为空的节点不是叶子节点，不能直接对空子树取 min 得到 0：
+// 1. 若当前节点 root 为空，返回 0；
+// 2. 若左子树为空，必须沿着右子树继续向下找叶子，返回 1 + minDepth(root.right)；
+// 3. 若右子树为空，必须沿着左子树继续向下找叶子，返回 1 + minDepth(root.left)；
+// 4. 若左右子树均非空，则返回 1 + min(minDepth(root.left), minDepth(root.right))。
+//
+// 【图示推演】
+// 以退化链 root = [2, null, 3, null, 4] 为例：
+//   2        <- left 为空，不能取 min(0, 2)，必须走 right -> 1 + 2 = 3
+//    ╲
+//     3      <- left 为空，必须走 right -> 1 + 1 = 2
+//      ╲
+//       4    <- 左右均空，是叶子节点 -> 返回 1
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点最多访问一次；空间复杂度：O(n)，最坏链状树时递归栈深度为 O(n)。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * struct TreeNode {
@@ -12,15 +37,19 @@
 class Solution {
 public:
     int minDepth(TreeNode* root) {
+        // 空节点返回 0
         if (!root) {
             return 0;
         }
+        // 缺左孩子时不能把空左子树计为 0，必须递归右子树
         if (!root->left) {
             return 1 + minDepth(root->right);
         }
+        // 缺右孩子时必须递归左子树
         if (!root->right) {
             return 1 + minDepth(root->left);
         }
+        // 两侧均非空时取较小深度并加 1
         return 1 + min(minDepth(root->left), minDepth(root->right));
     }
 };

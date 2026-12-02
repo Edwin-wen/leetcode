@@ -1,3 +1,22 @@
+// ============================================================================
+// 1074. 元素和为目标值的子矩阵数量 - 方法一：固定上下边界 + 一维前缀和哈希
+//
+// 【算法思路】
+// 枚举子矩阵的上边界行 i 与下边界行 j（0 <= i <= j < m），维护长度为 n 的列和数组 col，其中 col[k] 表示第 k 列在行区间 [i..j] 内的元素之和。
+// 此时「上下界为 [i..j]、和为 target 的子矩阵个数」就降维转化为「一维数组 col 中和为 target 的连续子数组个数」。
+// 借助辅助函数 f(col, target)：用哈希表 d 记录前缀和出现次数（初值 d[0] = 1），遍历时累计 d[s - target] 并更新 d[s] 即可。
+//
+// 【图示推演】
+// matrix = [[1, -1], [-1, 1]], target = 0
+// i=0, j=0: col=[1, -1] -> 前缀和 0(初始), 1, 0 -> 命中 s=0 时 d[0]=1 -> 计 1 个 ([1,-1])
+// i=0, j=1: col=[0, 0]  -> 前缀和 0(初始), 0(命中1), 0(命中2) -> 计 3 个 ([0], [0], [0,0])
+// i=1, j=1: col=[-1, 1] -> 前缀和 0(初始), -1, 0 -> 命中 s=0 时 d[0]=1 -> 计 1 个 ([-1,1])
+// 总计 1 + 3 + 1 = 5
+//
+// 【复杂度分析】
+// 时间复杂度：O(m^2 * n)，枚举上下边界对 O(m^2)，每次压缩列和与一维哈希均为 O(n)；空间复杂度：O(n)。
+// ============================================================================
+
 function numSubmatrixSumTarget(matrix: number[][], target: number): number {
     const m = matrix.length;
     const n = matrix[0].length;
@@ -6,6 +25,7 @@ function numSubmatrixSumTarget(matrix: number[][], target: number): number {
         const col: number[] = new Array(n).fill(0);
         for (let j = i; j < m; ++j) {
             for (let k = 0; k < n; ++k) {
+                // 把当前下界第 j 行的各列元素累加进列和数组 col
                 col[k] += matrix[j][k];
             }
             ans += f(col, target);
@@ -21,9 +41,11 @@ function f(nums: number[], target: number): number {
     let s = 0;
     for (const x of nums) {
         s += x;
+        // 累加此前出现过的前缀和 s - target 的次数
         if (d.has(s - target)) {
             cnt += d.get(s - target)!;
         }
+        // 记录当前前缀和 s 的出现频次供后续位置查询
         d.set(s, (d.get(s) || 0) + 1);
     }
     return cnt;

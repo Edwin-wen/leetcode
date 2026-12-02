@@ -1,11 +1,34 @@
+// clang-format off
+// ============================================================================
+// 214. 最短回文串 - 方法二：KMP 前缀函数（失配数组）
+//
+// 【算法思路】
+// 将原串 s 与其反转串 rev 通过分隔符拼接为新串 t = s + 「#」 + rev + 「$」（其中 # 防止公共前后缀越界跨入另一半，$ 为哨兵结尾位置）。
+// 对 t 计算 KMP 移位 next 数组（next[0] = -1，next[i] 表示 t[0..i-1] 的最长真公共前后缀长度）。
+// 由于 t 的末端（$ 之前）恰好是 rev 的末尾即 s 的首部，next[n - 1] 即为「s 的前缀」与「rev 的后缀」的最长公共长度，也就是 s 的最长回文前缀长度；将剩余后缀反序补到前面即可。
+//
+// 【图示推演】
+// 例：s = 「aacecaaa」, rev = 「aaacecaa」
+//   t = 「aacecaaa#aaacecaa$」
+//   $ 之前的串末匹配到的最长 s 前缀为 「aacecaa」（长度 7），故 next[n-1] = 7
+//   取 rev 的前 len(s) - 7 = 1 个字符 「a」 拼到 s 前，得到 「aaacecaaa」
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，KMP 构造 next 数组与拼接均为线性时间。
+// 空间复杂度：O(n)，需要构造长度为 2n + 2 的拼接串及 next 数组。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     string shortestPalindrome(string s) {
+        // 拼接原串、分隔符 #、反转串以及末尾哨兵 $
         string t = s + "#" + string(s.rbegin(), s.rend()) + "$";
         int n = t.size();
         int next[n];
         next[0] = -1;
         next[1] = 0;
+        // KMP 构建移位前缀函数：next[i] 为 t[0..i-1] 的最长公共真前后缀长
         for (int i = 2, j = 0; i < n;) {
             if (t[i - 1] == t[j]) {
                 next[i++] = ++j;
@@ -15,6 +38,7 @@ public:
                 next[i++] = 0;
             }
         }
+        // next[n-1] 即最长回文前缀长度，将多余后缀反序拼到 s 前
         return string(s.rbegin(), s.rbegin() + s.size() - next[n - 1]) + s;
     }
 };

@@ -1,16 +1,41 @@
+// clang-format off
+// ============================================================================
+// 1090. 受标签影响的最大值 - 方法一：贪心 + 排序 + 哈希表
+//
+// 【算法思路】
+// 要使选出子集的值之和最大，在满足总数不超过 numWanted 且同一标签最多选 useLimit 次的前提下，应贪心地优先选择数值大的元素。
+// 将 (value, label) 配对后按 value 降序排列，顺序遍历并使用哈希表记录各标签已选次数，未达上限则选入，选满 numWanted 个即停止。
+//
+// 【图示推演】
+// values = [5,4,3,2,1], labels = [1,1,2,2,3], numWanted = 3, useLimit = 1
+// 按值降序：(5,1), (4,1), (3,2), (2,2), (1,3)
+//   选 (5,1) -> cnt[1]=1 <= 1, num=1, ans=5
+//   跳 (4,1) -> cnt[1]=1 已达上限
+//   选 (3,2) -> cnt[2]=1 <= 1, num=2, ans=8
+//   跳 (2,2) -> cnt[2]=1 已达上限
+//   选 (1,3) -> cnt[3]=1 <= 1, num=3, ans=9 (达 numWanted 结束)
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)，空间复杂度 O(n)，其中 n 为元素数量。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     int largestValsFromLabels(vector<int>& values, vector<int>& labels, int numWanted, int useLimit) {
         int n = values.size();
         vector<pair<int, int>> pairs(n);
+        // 存入负值 -values[i] 以便直接调用升序 sort 实现按 value 降序排列
         for (int i = 0; i < n; ++i) {
             pairs[i] = {-values[i], labels[i]};
         }
         sort(pairs.begin(), pairs.end());
         unordered_map<int, int> cnt;
         int ans = 0, num = 0;
+        // 按值从大到小贪心遍历，选满 numWanted 个元素即终止
         for (int i = 0; i < n && num < numWanted; ++i) {
             int v = -pairs[i].first, l = pairs[i].second;
+            // 仅当当前标签已选次数小于 useLimit 时累加该元素
             if (cnt[l] < useLimit) {
                 ++cnt[l];
                 ++num;

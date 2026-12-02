@@ -1,8 +1,26 @@
+// ============================================================================
+// 599. 两个列表的最小索引总和 - 方法一：哈希表
+//
+// 【算法思路】
+// 先用哈希表 d 记录 list2 中每个字符串对应的下标。
+// 再遍历 list1 的每个字符串及其下标 i，若其也存在于 d 中且索引和 i + j 小于当前最小值 mi，则更新 mi 并重置答案列表；若等于 mi 则追加到答案列表中。
+//
+// 【图示推演】
+//   list1 = [「Shogun」, 「Tapioca」, 「Burger King」, 「KFC」]
+//   list2 = [「KFC」, 「Shogun」, 「Burger King」]  -> d={KFC:0, Shogun:1, Burger King:2}
+//   i=0(Shogun): 0+1=1 -> mi=1, ans=[「Shogun」]
+//   i=2(Burger King): 2+2=4 (>1);  i=3(KFC): 3+0=3 (>1) => 返回 [「Shogun」]
+//
+// 【复杂度分析】
+// 时间复杂度 O(n1 + n2)，空间复杂度 O(n2)，其中 n1、n2 分别为两个列表的长度（哈希表按平均 O(1) 查找计）。
+// ============================================================================
+
 use std::collections::HashMap;
 
 impl Solution {
     pub fn find_restaurant(list1: Vec<String>, list2: Vec<String>) -> Vec<String> {
         let mut d = HashMap::new();
+        // 建立 list2 字符串引用到下标的 HashMap
         for (i, s) in list2.iter().enumerate() {
             d.insert(s, i);
         }
@@ -12,9 +30,11 @@ impl Solution {
 
         for (i, s) in list1.iter().enumerate() {
             if let Some(&j) = d.get(s) {
+                // 发现更小索引和时重置最小值与结果向量
                 if (i as i32 + j as i32) < mi {
                     mi = i as i32 + j as i32;
                     ans = vec![s.clone()];
+                // 与最小索引和持平时克隆并追加该字符串
                 } else if (i as i32 + j as i32) == mi {
                     ans.push(s.clone());
                 }

@@ -1,3 +1,28 @@
+// ============================================================================
+// 380. O(1) 时间插入、删除和获取随机元素 - 方法一：哈希表 + 动态数组（尾交换删除）
+//
+// 【算法思路】
+// 为了同时满足 O(1) 插入、O(1) 删除与 O(1) 等概率随机读取，将动态数组 q 与哈希表 d 配合使用：
+//   - q 连续存储当前集合中的所有元素，用于 O(1) 按随机下标读取；
+//   - d 记录每个元素 val 在数组 q 中对应的下标，用于 O(1) 判重与定位。
+// 核心操作：
+//   1）insert(val)：若 val 已在 d 中返回 false；否则记录 d[val] = len(q)，并把 val 追加到 q 末尾；
+//   2）remove(val)：若 val 不在 d 中返回 false；否则查出下标 i = d[val]，
+//      用 q 的末尾元素 last 覆盖 q[i]，并更新 d[last] = i，然后弹出 q 末尾并从 d 中删除 val
+//      （注意先更新 d[last] 再删除 val，即使 val 本身就是末尾元素也能正确移除）；
+//   3）getRandom()：在 [0, len(q) - 1] 内均匀随机生成一个下标并返回 q[idx]。
+//
+// 【图示推演】
+// 操作序列：insert(10), insert(20), insert(30), remove(10)：
+//   三次 insert 后：q = [10, 20, 30], d = {10:0, 20:1, 30:2}
+//   remove(10)：查得 i = 0，末尾元素为 30
+//     更新 d[30] = 0，覆盖 q[0] = 30 -> q = [30, 20, 30]
+//     弹出 q 尾并删除 d[10] -> q = [30, 20], d = {30:0, 20:1}。
+//
+// 【复杂度分析】
+// 时间复杂度：insert、remove、getRandom 均为均摊 O(1)；空间复杂度：O(n)，其中 n 为当前集合元素个数。
+// ============================================================================
+
 type RandomizedSet struct {
 	d map[int]int
 	q []int
@@ -11,6 +36,7 @@ func (this *RandomizedSet) Insert(val int) bool {
 	if _, ok := this.d[val]; ok {
 		return false
 	}
+	// 记录新元素的数组索引并追加到切片末尾
 	this.d[val] = len(this.q)
 	this.q = append(this.q, val)
 	return true
@@ -20,15 +46,18 @@ func (this *RandomizedSet) Remove(val int) bool {
 	if _, ok := this.d[val]; !ok {
 		return false
 	}
+	// 用末尾元素覆盖待删位置 i，并更新末尾元素在哈希表中的索引
 	i := this.d[val]
 	this.d[this.q[len(this.q)-1]] = i
 	this.q[i] = this.q[len(this.q)-1]
+	// 缩减切片末尾并从 map 删除 val（顺序保证删除尾元素自身时不出错）
 	this.q = this.q[:len(this.q)-1]
 	delete(this.d, val)
 	return true
 }
 
 func (this *RandomizedSet) GetRandom() int {
+	// 从切片当前有效区间随机采样返回
 	return this.q[rand.Intn(len(this.q))]
 }
 

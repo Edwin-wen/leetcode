@@ -1,3 +1,21 @@
+// ============================================================================
+// 1906. 查询差绝对值的最小值 - 方法一：值域前缀和
+//
+// 【算法思路】
+// 注意到元素值域非常小（1 <= nums[i] <= 100），可以预处理二维前缀和 preSum[i][v]，表示 nums 前 i 个元素中数值 v 出现的次数。
+// 回答查询 [left, right] 时，按值域 j = 1..100 从小到大遍历：若 preSum[right + 1][j] > preSum[left][j]，说明数值 j 在该子数组中至少出现一次。
+// 记录上一个出现的数值 last，相邻两个出现值的差 j - last 的最小值即为答案；若区间内不同值少于 2 个则返回 -1。
+//
+// 【图示推演】
+// 示例: nums = [1, 3, 4, 8], query = [0, 3]
+// 扫描 j=1..100，在 [0,3] 中出现过的值依次为: 1, 3, 4, 8
+// 相邻差值: 3-1=2, 4-3=1, 8-4=4 -> 最小差绝对值 = 1
+//
+// 【复杂度分析】
+// - 时间复杂度：O((m + q) * C)，其中 m 为 nums 长度，q 为查询数，C = 100 为值域大小。
+// - 空间复杂度：O(m * C)，用于存储值域前缀和数组。
+// ============================================================================
+
 func minDifference(nums []int, queries [][]int) []int {
 	m, n := len(nums), len(queries)
 	preSum := make([][101]int, m+1)
@@ -7,6 +25,7 @@ func minDifference(nums []int, queries [][]int) []int {
 			if nums[i-1] == j {
 				t = 1
 			}
+			// 构建值域 [1, 100] 的二维前缀和数组
 			preSum[i][j] = preSum[i-1][j] + t
 		}
 	}
@@ -16,8 +35,10 @@ func minDifference(nums []int, queries [][]int) []int {
 		left, right := queries[i][0], queries[i][1]+1
 		t, last := 101, -1
 		for j := 1; j <= 100; j++ {
+			// 判断数值 j 是否在当前查询区间内出现
 			if preSum[right][j]-preSum[left][j] > 0 {
 				if last != -1 {
+					// 维护相邻出现值之差 j - last 的最小值
 					if t > j-last {
 						t = j - last
 					}

@@ -1,3 +1,17 @@
+// ============================================================================
+// 992. K 个不同整数的子数组 - 方法一：双指针
+// 【算法思路】
+// 直接用滑动窗口维护「恰好 k 种不同整数」不具备单调性，但「至多 k 种不同整数」具有单调性。
+// 定义辅助函数 f(k) 返回数组 pos，其中 pos[i] 表示以 i 为右端点、且不同整数个数不超过 k 的最长子数组的左端点。则以 i 结尾且恰好含 k 种整数的合法左端点区间为 [pos_k[i], pos_{k-1}[i])，累加所有 right[i] - left[i] 即为答案。
+// 【图示推演】
+// 示例：nums = [1, 2, 1, 2, 3], k = 2
+//   f(2)（至多 2 种的最左端）：left  = [0, 0, 0, 0, 3]
+//   f(1)（至多 1 种的最左端）：right = [0, 1, 2, 3, 4]
+//   各右端点贡献 right[i]-left[i]：[0, 1, 2, 3, 1]，总和 = 7
+// 【复杂度分析】
+// 时间复杂度：O(n)，两次滑动窗口各线性扫描一次数组。空间复杂度：O(n)。
+// ============================================================================
+
 func subarraysWithKDistinct(nums []int, k int) (ans int) {
 	f := func(k int) []int {
 		n := len(nums)
@@ -5,10 +19,12 @@ func subarraysWithKDistinct(nums []int, k int) (ans int) {
 		cnt := make([]int, n+1)
 		s, j := 0, 0
 		for i, x := range nums {
+			// 右端点元素入窗，首次出现时增加不同整数计数
 			cnt[x]++
 			if cnt[x] == 1 {
 				s++
 			}
+			// 窗口内不同整数超过 k 时右移左指针收缩窗口
 			for ; s > k; j++ {
 				cnt[nums[j]]--
 				if cnt[nums[j]] == 0 {
@@ -21,6 +37,7 @@ func subarraysWithKDistinct(nums []int, k int) (ans int) {
 	}
 	left, right := f(k), f(k-1)
 	for i := range left {
+		// 两个最左端点之差即为以 i 结尾的恰好 k 种好子数组数
 		ans += right[i] - left[i]
 	}
 	return

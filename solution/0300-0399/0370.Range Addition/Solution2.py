@@ -1,3 +1,22 @@
+# ============================================================================
+# 370. 区间加法 - 方法二：树状数组 + 差分思想
+#
+# 【算法思路】
+# 将差分思想与树状数组（Fenwick Tree）结合：维护原数组差分序列的树状数组（下标从 1 开始）。
+# 对区间 [l, r] 加上 c，等价于在树状数组中执行单点更新 update(l + 1, c) 和 update(r + 2, -c)（r + 2 越界时循环条件 x <= n 自动忽略）。
+# 全部更新完成后，位置 i 对应的原数组值即为差分数组的前缀和 query(i + 1)。
+# 此写法便于在后续扩展为「边修改、边单点查询」的在线问题。
+#
+# 【图示推演】
+# 示例 length = 5, updates = [[1, 3, 2], [2, 4, 3]]：
+#   [1,3,2] -> bit.update(2, +2), bit.update(5, -2)
+#   [2,4,3] -> bit.update(3, +3), bit.update(6, -3)（6 > 5 自动忽略）
+#   逐位查询 query(1..5)：[0, 2, 5, 5, 3]。
+#
+# 【复杂度分析】
+# 时间复杂度：O((k + n) log n)，每次更新和查询均为 O(log n)；空间复杂度：O(n)。
+# ============================================================================
+
 class BinaryIndexedTree:
     __slots__ = "n", "c"
 
@@ -6,12 +25,14 @@ class BinaryIndexedTree:
         self.c = [0] * (n + 1)
 
     def update(self, x: int, delta: int) -> None:
+        # 单点更新：逐层向上更新覆盖 x 的树状数组节点
         while x <= self.n:
             self.c[x] += delta
             x += x & -x
 
     def query(self, x: int) -> int:
         s = 0
+        # 前缀查询：不断去掉最低位 1 累加差分前缀和
         while x:
             s += self.c[x]
             x -= x & -x
@@ -22,6 +43,7 @@ class Solution:
     def getModifiedArray(self, length: int, updates: list[list[int]]) -> list[int]:
         tree = BinaryIndexedTree(length)
         for l, r, c in updates:
+            # 在树状数组上完成区间差分两点更新
             tree.update(l + 1, c)
             tree.update(r + 2, -c)
         return [tree.query(i + 1) for i in range(length)]

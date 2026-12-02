@@ -1,3 +1,22 @@
+// ============================================================================
+// 370. 区间加法 - 方法二：树状数组 + 差分思想
+//
+// 【算法思路】
+// 将差分思想与树状数组（Fenwick Tree）结合：维护原数组差分序列的树状数组（下标从 1 开始）。
+// 对区间 [l, r] 加上 c，等价于在树状数组中执行单点更新 update(l + 1, c) 和 update(r + 2, -c)（r + 2 越界时循环条件 x <= n 自动忽略）。
+// 全部更新完成后，位置 i 对应的原数组值即为差分数组的前缀和 query(i + 1)。
+// 此写法便于在后续扩展为「边修改、边单点查询」的在线问题。
+//
+// 【图示推演】
+// 示例 length = 5, updates = [[1, 3, 2], [2, 4, 3]]：
+//   [1,3,2] -> bit.update(2, +2), bit.update(5, -2)
+//   [2,4,3] -> bit.update(3, +3), bit.update(6, -3)（6 > 5 自动忽略）
+//   逐位查询 query(1..5)：[0, 2, 5, 5, 3]。
+//
+// 【复杂度分析】
+// 时间复杂度：O((k + n) log n)，每次更新和查询均为 O(log n)；空间复杂度：O(n)。
+// ============================================================================
+
 class BinaryIndexedTree {
     private n: number;
     private c: number[];
@@ -8,6 +27,7 @@ class BinaryIndexedTree {
     }
 
     update(x: number, delta: number): void {
+        // 沿 x & -x 向上更新受影响的树状数组节点
         for (; x <= this.n; x += x & -x) {
             this.c[x] += delta;
         }
@@ -15,6 +35,7 @@ class BinaryIndexedTree {
 
     query(x: number): number {
         let s = 0;
+        // 通过累加树状数组区间块求差分前缀和
         for (; x > 0; x -= x & -x) {
             s += this.c[x];
         }
@@ -25,6 +46,7 @@ class BinaryIndexedTree {
 function getModifiedArray(length: number, updates: number[][]): number[] {
     const bit = new BinaryIndexedTree(length);
     for (const [l, r, c] of updates) {
+        // 将区间更新映射为树状数组上的两次单点更新
         bit.update(l + 1, c);
         bit.update(r + 2, -c);
     }

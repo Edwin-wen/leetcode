@@ -1,3 +1,27 @@
+// ============================================================================
+// 250. 统计同值子树 - 方法一：后序遍历（自底向上 DFS）
+//
+// 【算法思路】
+// 一棵以 root 为根的非空二叉树是同值子树，当且仅当：1）其左右子树都是同值子树（空树视为同值）；2）若左子树非空，左子节点值等于 root.val；3）若右子树非空，右子节点值等于 root.val。
+// 设计后序遍历函数 dfs(root)，返回以 root 为根的子树是否为同值子树。在回溯汇总左右子树结果时，若满足上述三个条件，则将答案计数加一并返回 true，否则返回 false。
+//
+// 【图示推演】
+// 以 root = [5, 1, 5, 5, 5, null, 5] 为例：
+//         5 (根)
+//        ╱ ╲
+//       1   5
+//      ╱ ╲   ╲
+//     5   5   5
+// 后序判定过程：
+//   左下 5 -> true (+1=1)；右下 5 -> true (+1=2)；左中 1 (孩子5!=1) -> false
+//   最右下 5 -> true (+1=3)；右中 5 (右子5==5) -> true (+1=4)
+//   根节点 5 (左子树为 false) -> false；最终总数 ans = 4
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点恰好被访问一次，其中 n 为树节点数。
+// 空间复杂度：O(h)，h 为二叉树高度（递归栈空间，最坏 O(n)）。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -9,19 +33,23 @@
 func countUnivalSubtrees(root *TreeNode) (ans int) {
 	var dfs func(*TreeNode) bool
 	dfs = func(root *TreeNode) bool {
+		// 空树默认返回 true，不影响父节点同值判定
 		if root == nil {
 			return true
 		}
+		// 后序遍历先求左右子树是否为同值子树
 		l, r := dfs(root.Left), dfs(root.Right)
 		if !l || !r {
 			return false
 		}
+		// 检查非空左右子节点的值是否与当前根节点一致
 		if root.Left != nil && root.Left.Val != root.Val {
 			return false
 		}
 		if root.Right != nil && root.Right.Val != root.Val {
 			return false
 		}
+		// 当前子树满足同值条件，累计答案并返回 true
 		ans++
 		return true
 	}

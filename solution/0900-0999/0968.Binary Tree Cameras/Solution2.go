@@ -1,3 +1,23 @@
+// ============================================================================
+// 968. 监控二叉树 - 方法二：显式栈上的树形 DP
+//
+// 【算法思路】
+// 树节点最多 1000 个，若二叉树退化为单链，递归后序遍历可能引发调用栈溢出，因此改用显式栈模拟后序遍历。
+// 为每个栈帧附带状态标记（0 表示首次访问展开子树，1 表示子树已处理完毕进行状态汇总），按「根(1) -> 右(0) -> 左(0)」顺序压栈。
+// 当以状态 1 弹出节点时，其左右子树的 (a, b, c) 三元组已存入哈希映射中，按树形 DP 转移式合并并记录结果即可。
+//
+// 【图示推演】
+// 显式栈模拟后序遍历过程（示例 root -> left -> right）：
+//   1. 弹出 (root, 0)：压入 (root, 1), (right, 0), (left, 0)
+//   2. 处理 left（展开并汇总）-> sub[left] = (la, lb, lc)
+//   3. 处理 right（展开并汇总）-> sub[right] = (ra, rb, rc)
+//   4. 弹出 (root, 1)：读取 sub[left] 与 sub[right] 计算 (a, b, c) 存入 sub[root]
+//   最终返回 min(sub[root][0], sub[root][1])。
+//
+// 【复杂度分析】
+// 时间复杂度 O(n)，空间复杂度 O(n)，显式栈与哈希表各占用 O(n) 空间。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -21,6 +41,7 @@ func minCameraCover(root *TreeNode) int {
 		cur := stk[len(stk)-1]
 		stk = stk[:len(stk)-1]
 		node := cur.node
+		// 首次出栈时回压 state=1 的自身帧，再依次压入右、左子节点保证后序计算
 		if cur.state == 0 {
 			stk = append(stk, frame{node, 1})
 			if node.Right != nil {
@@ -33,15 +54,18 @@ func minCameraCover(root *TreeNode) int {
 		}
 		l := [3]int{inf, 0, 0}
 		r := [3]int{inf, 0, 0}
+		// 若左/右子节点非空，从哈希表取出已完成计算的对应状态三元组
 		if node.Left != nil {
 			l = sub[node.Left]
 		}
 		if node.Right != nil {
 			r = sub[node.Right]
 		}
+		// 由左右子树状态汇总计算当前节点的 (a, b, c)
 		a := 1 + min(l[0], min(l[1], l[2])) + min(r[0], min(r[1], r[2]))
 		b := min(l[0]+r[0], min(l[0]+r[1], l[1]+r[0]))
 		c := l[1] + r[1]
+		// 记录当前节点的状态三元组到 sub 映射中
 		sub[node] = [3]int{a, b, c}
 	}
 	ans := sub[root]

@@ -1,3 +1,18 @@
+// clang-format off
+// ============================================================================
+// 1214. 查找两棵二叉搜索树之和 - 方法一：中序遍历 + 双指针
+// 【算法思路】
+// 1. 二叉搜索树的中序遍历结果为严格递增序列：分别对 root1 与 root2 执行中序遍历，得到有序数组 nums[0] 与 nums[1]。
+// 2. 使用相向双指针：i 从 nums[0] 最左端出发，j 从 nums[1] 最右端出发，根据两数之和与 target 的大小关系移动指针，相等则返回 true。
+// 【图示推演】
+// root1 中序: [1, 2, 4], root2 中序: [0, 1, 3], target = 5
+// i=0(1), j=2(3): 1+3=4 < 5 -> i++
+// i=1(2), j=2(3): 2+3=5 == 5 -> 返回 true
+// 【复杂度分析】
+// 时间复杂度：O(m + n)，m、n 分别为两棵树的节点数；空间复杂度：O(m + n)。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * public class TreeNode {
@@ -20,12 +35,14 @@ class Solution {
         Arrays.setAll(nums, k -> new ArrayList<>());
         dfs(root1, 0);
         dfs(root2, 1);
+        // 双指针分别指向第一棵树最小值与第二棵树最大值
         int i = 0, j = nums[1].size() - 1;
         while (i < nums[0].size() && j >= 0) {
             int x = nums[0].get(i) + nums[1].get(j);
             if (x == target) {
                 return true;
             }
+            // 根据当前和与 target 的比较决定移动 i 或 j
             if (x < target) {
                 ++i;
             } else {
@@ -39,6 +56,7 @@ class Solution {
         if (root == null) {
             return;
         }
+        // 中序遍历 BST 得到升序列表
         dfs(root.left, i);
         nums[i].add(root.val);
         dfs(root.right, i);

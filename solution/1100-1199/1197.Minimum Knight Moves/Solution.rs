@@ -1,3 +1,17 @@
+// ============================================================================
+// 1197. 进击的骑士 - 方法一：BFS
+// 【算法思路】
+// 1. 骑士每次沿「日」字 8 个方向跳跃，每步代价均为 1，求从 (0, 0) 到 (x, y) 的最少步数即无权图最短路问题。
+// 2. 使用队列按层广度优先搜索，配合访问数组（坐标整体平移以避开负数下标）或哈希集合去重，首次出队目标坐标时的层数即为答案。
+// 【图示推演】
+// 目标 (x, y) = (2, 1)
+// 第 0 层: (0, 0)
+// 第 1 层: (-2,1), (-1,2), (1,2), (2,1) <- 命中目标!
+// 返回最小步数 1
+// 【复杂度分析】
+// 时间复杂度：O((|x| + |y|)^2)；空间复杂度：O((|x| + |y|)^2)。
+// ============================================================================
+
 use std::collections::VecDeque;
 
 const DIR: [(i32, i32); 8] = [
@@ -16,6 +30,7 @@ impl Solution {
     pub fn min_knight_moves(x: i32, y: i32) -> i32 {
         // The original x, y are from [-300, 300]
         // Let's shift them to [0, 600]
+        // 将 [-300, 300] 平移到 [0, 600] 以便用二维数组判重
         let x: i32 = x + 300;
         let y: i32 = y + 300;
         let mut ret = -1;
@@ -25,6 +40,7 @@ impl Solution {
 
         q.push_back((300, 300, 0));
 
+        // 队首出队并检查是否到达目标坐标
         while !q.is_empty() {
             let (i, j, s) = q.front().unwrap().clone();
             q.pop_front();
@@ -50,6 +66,7 @@ impl Solution {
         for (dx, dy) in DIR {
             let x = i + dx;
             let y = j + dy;
+            // 过滤越界或已访问坐标后入队并累加步数
             if Self::check_bounds(x, y) || vis[x as usize][y as usize] {
                 // This <X, Y> pair is either out of bound, or has been visited before
                 // Just ignore this pair

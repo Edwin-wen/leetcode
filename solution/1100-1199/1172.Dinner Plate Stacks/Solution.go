@@ -1,3 +1,26 @@
+// ============================================================================
+// 1172. 餐盘栈 - 方法一：栈数组 + 有序集合
+//
+// 【算法思路】
+// 维护动态栈数组 stacks 与有序集合 notFull（仅记录当前未满栈的下标），从而能在 O(log n) 时间内定位最左侧未满栈。
+// push(val)：若 notFull 为空则新建栈并压入 val（容量大于 1 时将该新下标加入 notFull）；否则取 notFull 最小下标压入，若栈满则从 notFull 移除。
+// popAtStack(index)：越界或目标栈空时返回 -1；弹出栈顶后，若恰好清空了末尾栈，则持续弹出末尾所有空栈并同步清理 notFull，保证 stacks.back() 始终非空以便 pop() 直接调用 popAtStack(stacks.size()-1)；否则将 index 补回 notFull。
+//
+// 【图示推演】
+// capacity = 2
+// push(1), push(2), push(3), push(4), push(5):
+//   stacks = [[1,2], [3,4], [5]], notFull = {2}
+// popAtStack(0) -> 弹出 2:
+//   stacks = [[1], [3,4], [5]], index=0 非末尾 -> notFull = {0, 2}
+// push(20) -> 取 notFull 最小下标 0:
+//   stacks = [[1,20], [3,4], [5]], 栈 0 满 -> notFull = {2}
+// pop() -> 调用 popAtStack(2) 弹出 5，末尾栈变空并收缩:
+//   stacks = [[1,20], [3,4]], notFull = {}
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)，共 n 次操作，每次有序集合读写耗时 O(log n)，末尾空栈收缩均摊 O(1)；空间复杂度 O(n)。
+// ============================================================================
+
 type DinnerPlates struct {
 	capacity int
 	stacks   [][]int
@@ -9,12 +32,14 @@ func Constructor(capacity int) DinnerPlates {
 }
 
 func (this *DinnerPlates) Push(val int) {
+	// notFull 为红黑树，为空时开辟新栈
 	if this.notFull.Size() == 0 {
 		this.stacks = append(this.stacks, []int{val})
 		if this.capacity > 1 {
 			this.notFull.Put(len(this.stacks)-1, nil)
 		}
 	} else {
+		// 通过红黑树最左节点取得最左侧未满栈下标，满栈后移除
 		index, _ := this.notFull.Left().Key.(int)
 		this.stacks[index] = append(this.stacks[index], val)
 		if len(this.stacks[index]) == this.capacity {
@@ -33,6 +58,7 @@ func (this *DinnerPlates) PopAtStack(index int) int {
 	}
 	val := this.stacks[index][len(this.stacks[index])-1]
 	this.stacks[index] = this.stacks[index][:len(this.stacks[index])-1]
+	// 尾部栈变空时循环收缩尾部所有空栈，否则将该下标放回 notFull
 	if index == len(this.stacks)-1 && len(this.stacks[index]) == 0 {
 		for len(this.stacks) > 0 && len(this.stacks[len(this.stacks)-1]) == 0 {
 			this.notFull.Remove(len(this.stacks) - 1)

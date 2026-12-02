@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 79. 单词搜索 - 方法一：DFS(回溯)
+//
+// 【算法思路】
+// 遍历二维网格的每个单元格 (i, j) 作为路径起点，发起深度优先搜索 dfs(i, j, k)，表示当前位置需匹配 word[k]。
+// 若当前字符不等于 word[k] 直接剪枝返回 false；若已到达末尾 k == word.length - 1 且匹配，则返回 true。
+// 为防止同一路径重复使用单元格，在向四邻方向搜索 k + 1 前先将 board[i][j] 暂设为 '0' 占位，四向均失败后还原字符回溯。
+//
+// 【图示推演】
+// 以 board = [['A','B'],['S','F']], word = 「ABF」 为例：
+// 1. 起点 (0,0)='A'==word[0] -> 置为 '0'，搜四邻
+// 2. 右邻 (0,1)='B'==word[1] -> 置为 '0'，搜四邻
+// 3. 下邻 (1,1)='F'==word[2] (k==len-1) -> 匹配成功，逐层返回 true
+//
+// 【复杂度分析】
+// 时间复杂度：O(m * n * 3^k)，每次除去来向至多扩展 3 个方向，k 为单词长度；空间复杂度：O(min(mn, k))（递归栈）。
+// ============================================================================
+// clang-format on
+
 class Solution {
     private int m;
     private int n;
@@ -11,6 +31,7 @@ class Solution {
         this.board = board;
         for (int i = 0; i < m; ++i) {
             for (int j = 0; j < n; ++j) {
+                // 枚举所有格子作为起点，任一成功即返回 true
                 if (dfs(i, j, 0)) {
                     return true;
                 }
@@ -20,12 +41,14 @@ class Solution {
     }
 
     private boolean dfs(int i, int j, int k) {
+        // 到达单词最后一个字符，无需继续深搜
         if (k == word.length() - 1) {
             return board[i][j] == word.charAt(k);
         }
         if (board[i][j] != word.charAt(k)) {
             return false;
         }
+        // 暂存字符并改写为 '0' 防止重复使用同一格
         char c = board[i][j];
         board[i][j] = '0';
         int[] dirs = {-1, 0, 1, 0, -1};
@@ -35,6 +58,7 @@ class Solution {
                 return true;
             }
         }
+        // 回溯恢复原字符，供其他起点或分支使用
         board[i][j] = c;
         return false;
     }

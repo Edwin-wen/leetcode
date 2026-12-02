@@ -1,3 +1,21 @@
+# ============================================================================
+# 641. 设计循环双端队列 - 方法一：数组
+#
+# 【算法思路】
+# 用定长数组 q 结合队首下标 front、当前元素数 size 与总容量 capacity 实现 O(1) 双端队列。
+# 头插时若队列非空将 front 环形前移一位 (front - 1 + capacity) % capacity 再写入；尾插则写入 (front + size) % capacity；头删将 front 后移一位并减 size，尾删直接减 size；读取队尾时访问 (front + size - 1) % capacity。
+#
+# 【图示推演】
+# 容量 k = 3, 初始 front = 0, size = 0:
+#   insertLast(1)  -> idx=(0+0)%3=0, q[0]=1, size=1
+#   insertLast(2)  -> idx=(0+1)%3=1, q[1]=2, size=2
+#   insertFront(3) -> front=(0-1+3)%3=2, q[2]=3, size=3
+#   getFront() -> q[2]=3; getRear() -> q[(2+3-1)%3]=q[1]=2
+#
+# 【复杂度分析】
+# 时间复杂度：所有操作均为 O(1)；空间复杂度 O(k)，其中 k 为双端队列容量。
+# ============================================================================
+
 class MyCircularDeque:
     def __init__(self, k: int):
         """
@@ -14,6 +32,7 @@ class MyCircularDeque:
         """
         if self.isFull():
             return False
+        # 队列不为空时先将队头下标环形左移再写入新值
         if not self.isEmpty():
             self.front = (self.front - 1 + self.capacity) % self.capacity
         self.q[self.front] = value
@@ -26,6 +45,7 @@ class MyCircularDeque:
         """
         if self.isFull():
             return False
+        # 通过 (front + size) % capacity 计算尾插位置
         idx = (self.front + self.size) % self.capacity
         self.q[idx] = value
         self.size += 1
@@ -37,6 +57,7 @@ class MyCircularDeque:
         """
         if self.isEmpty():
             return False
+        # 头删时环形前移 front 指针并递减元素计数
         self.front = (self.front + 1) % self.capacity
         self.size -= 1
         return True
@@ -47,6 +68,7 @@ class MyCircularDeque:
         """
         if self.isEmpty():
             return False
+        # 尾删直接将有效长度 size 减 1
         self.size -= 1
         return True
 
@@ -64,6 +86,7 @@ class MyCircularDeque:
         """
         if self.isEmpty():
             return -1
+        # 由 front 与 size 推算当前队尾元素所在下标
         idx = (self.front + self.size - 1) % self.capacity
         return self.q[idx]
 

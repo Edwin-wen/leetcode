@@ -1,3 +1,20 @@
+# ============================================================================
+# 493. 翻转对 - 方法三：离散化 + 线段树
+#
+# 【算法思路】
+# 先将所有 nums[i] 与 2 * nums[i] 共同去重排序完成离散化映射，随后建立维护值域频次和的动态区间线段树。
+# 倒序遍历 nums：对每个 nums[i]，查询线段树区间 [1, rank(nums[i]) - 1] 的元素总数累加到答案，再将 rank(2 * nums[i]) 位置频次加一并向上 pushup。
+#
+# 【图示推演】
+# 离散化值域 [1..M] 对应线段树根节点区间：
+# 倒序到位置 i 时，树内恰好存有所有 j > i 的 2 * nums[j] 频次
+# query(1, 1, rank(nums[i]) - 1) -> 统计所有 2 * nums[j] < nums[i] 的计数
+# modify(1, rank(2 * nums[i]), +1) -> 计入当前位置供更左侧元素查询
+#
+# 【复杂度分析】
+# 时间复杂度 O(n log n)，空间复杂度 O(n)。
+# ============================================================================
+
 class Node:
     def __init__(self):
         self.l = 0
@@ -48,6 +65,7 @@ class SegmentTree:
 class Solution:
     def reversePairs(self, nums: list[int]) -> int:
         s = set()
+        # 收集 num 与 2 * num 进行排序去重以压缩值域
         for num in nums:
             s.add(num)
             s.add(num * 2)
@@ -57,6 +75,8 @@ class Solution:
         ans = 0
         for v in nums[::-1]:
             x = m[v]
+            # 倒序查询线段树中排名严格小于 x 的元素计数
             ans += tree.query(1, 1, x - 1)
+            # 将当前元素的二倍值插入线段树对应叶节点
             tree.modify(1, m[v * 2], 1)
         return ans

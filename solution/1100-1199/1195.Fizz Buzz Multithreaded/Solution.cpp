@@ -1,3 +1,18 @@
+// clang-format off
+// ============================================================================
+// 1195. 多线程 Fizz Buzz - 方法一：互斥锁 + 原子计数器轮询
+// 【算法思路】
+// 1. 使用原子变量 index 记录当前待输出的数字（从 1 到 n），并用互斥锁 mtx 保护临界区的判断与输出。
+// 2. 四个线程在 index <= n 时循环加锁检查当前 index 是否满足各自的整除条件，满足则执行对应打印并将 index 自增。
+// 【图示推演】
+// index = 1: number 线程加锁命中 (非 3 非 5 倍数) -> 打印 1, index -> 2
+// index = 3: fizz 线程加锁命中 (3 的倍数且非 5 倍数) -> 打印 「fizz」, index -> 4
+// index = 15: fizzbuzz 线程加锁命中 (15 的倍数) -> 打印 「fizzbuzz」, index -> 16 结束
+// 【复杂度分析】
+// 时间复杂度：O(n)（存在自旋竞争开销）；空间复杂度：O(1)。
+// ============================================================================
+// clang-format on
+
 class FizzBuzz {
 private:
     std::mutex mtx;
@@ -12,7 +27,9 @@ public:
 
     void fizz(function<void()> printFizz) {
         while (index <= n) {
+            // 加锁保护对共享计数器 index 的条件判断与输出
             std::lock_guard<std::mutex> lk(mtx);
+            // 双重检查 index <= n 且仅能被 3 整除时输出 fizz
             if (0 == index % 3 && 0 != index % 5 && index <= n) {
                 printFizz();
                 index++;
@@ -33,6 +50,7 @@ public:
     void fizzbuzz(function<void()> printFizzBuzz) {
         while (index <= n) {
             std::lock_guard<std::mutex> lk(mtx);
+            // 同时被 3 和 5 整除（即 15 的倍数）时输出 fizzbuzz
             if (0 == index % 15 && index <= n) {
                 printFizzBuzz();
                 index++;
@@ -43,6 +61,7 @@ public:
     void number(function<void(int)> printNumber) {
         while (index <= n) {
             std::lock_guard<std::mutex> lk(mtx);
+            // 既不能被 3 也不能被 5 整除时输出数字本身
             if (0 != index % 3 && 0 != index % 5 && index <= n) {
                 printNumber(index);
                 index++;

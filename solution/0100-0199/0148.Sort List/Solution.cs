@@ -1,3 +1,24 @@
+// ============================================================================
+// 148. 排序链表 - 方法一：自顶向下归并排序
+//
+// 【算法思路】
+// 链表不支持随机访问，最适合采用归并排序以达到 O(n log n) 时间复杂度：
+// 1. 递归边界：链表为空或仅有一个节点时已有序，直接返回；
+// 2. 寻找中点并切分：初始化 slow = head, fast = head->next，使 slow 停在左半段尾节点，从 slow->next 断开成 l1 和 l2；
+// 3. 递归排序 l1、l2，再用哑节点 dummy 线性合并两个有序链表。
+//
+// 【图示推演】
+// 以 head = [4, 2, 1, 3] 为例：
+// 切分: [4, 2, 1, 3] -> [4, 2] 和 [1, 3]
+// 再分: [4, 2] -> [4] 和 [2] ──合并──> [2, 4]
+//       [1, 3] -> [1] 和 [3] ──合并──> [1, 3]
+// 最终合并: [2, 4] 与 [1, 3] -> 1 -> 2 -> 3 -> 4
+//
+// 【复杂度分析】
+// 时间复杂度：O(n log n)，共分治 log n 层，每层找中点与合并合计耗时 O(n)。
+// 空间复杂度：O(log n)，主要为递归调用栈深度。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * public class ListNode {
@@ -10,21 +31,25 @@
  * }
  */
 public class Solution {
+    // 空链表或单节点直接返回
     public ListNode SortList(ListNode head) {
         if (head == null || head.next == null) {
             return head;
         }
+        // 快指针提前一步出发，避免长度为 2 时 slow 停在末尾导致死递归
         ListNode slow = head, fast = head.next;
         while (fast != null && fast.next != null) {
             slow = slow.next;
             fast = fast.next.next;
         }
         ListNode l1 = head, l2 = slow.next;
+        // 切断前后半段连接
         slow.next = null;
         l1 = SortList(l1);
         l2 = SortList(l2);
         ListNode dummy = new ListNode();
         ListNode tail = dummy;
+        // 双指针合并两个有序子链表
         while (l1 != null && l2 != null) {
             if (l1.val <= l2.val) {
                 tail.next = l1;

@@ -1,3 +1,20 @@
+# ============================================================================
+# 1562. 查找大小为 M 的最新分组 - 方法一：并查集
+# 【算法思路】
+# 1. 若 m == n，最后一步整个串全为 1，直接返回 n。
+# 2. 否则正向遍历 arr，用并查集维护已置为 1 的连续连通块及其大小 size。
+# 3. 在将当前位置 v 与已置 1 的左邻 v-1 或右邻 v+1 合并前，若邻居所在块大小恰好为 m，则说明合并前的步骤 i（1-based 为第 i 步）存在长度为 m 的组，更新 ans = i。
+# 【图示推演】
+# 以 arr = [3, 5, 1, 2, 4], m = 1 为例（转为 0-based: [2, 4, 0, 1, 3]）：
+#   i=0, v=2: 无已访问邻居 -> 块 {2}(size=1)
+#   i=1, v=4: 无已访问邻居 -> 块 {4}(size=1)
+#   i=2, v=0: 无已访问邻居 -> 块 {0}(size=1)
+#   i=3, v=1: 左邻 0(size=1==m) -> ans=3，右邻 2(size=1==m) -> ans=3，合并为 {0,1,2}(size=3)
+#   i=4, v=3: 左邻 2(size=3), 右邻 4(size=1==m) -> ans=4，合并为 {0..4}(size=5) -> 返回 4
+# 【复杂度分析】
+# 时间复杂度：O(n * alpha(n))，空间复杂度：O(n)，其中 n 为数组长度。
+# ============================================================================
+
 class Solution:
     def findLatestStep(self, arr: list[int], m: int) -> int:
         def find(x):
@@ -13,6 +30,7 @@ class Solution:
             size[pb] += size[pa]
 
         n = len(arr)
+        # 特判 m == n 直接返回 n
         if m == n:
             return n
         vis = [False] * n
@@ -22,10 +40,12 @@ class Solution:
         for i, v in enumerate(arr):
             v -= 1
             if v and vis[v - 1]:
+                # 合并前检查左邻连通块是否恰为长度 m
                 if size[find(v - 1)] == m:
                     ans = i
                 union(v, v - 1)
             if v < n - 1 and vis[v + 1]:
+                # 合并前检查右邻连通块是否恰为长度 m
                 if size[find(v + 1)] == m:
                     ans = i
                 union(v, v + 1)

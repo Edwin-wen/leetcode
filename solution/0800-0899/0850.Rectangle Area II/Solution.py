@@ -1,3 +1,23 @@
+# ============================================================================
+# 850. 矩形面积 II - 方法一：离散化 + 线段树 + 扫描线
+# 【算法思路】
+# 将每个矩形拆分为左边界入边事件 (x1, y1, y2, +1) 和右边界出边事件 (x2, y1, y2, -1)，按 x 坐标升序扫描。
+# 对所有纵坐标 y 去重排序完成离散化，将相邻 y 值构成的基本区间映射为线段树叶子节点，节点维护覆盖次数 cnt 与有效覆盖长度 length。
+# 由于同一矩形的 +1 与 -1 事件成对匹配同一区间，修改时无需懒标记下传；每次扫描到新 x 时，用前一竖条内被覆盖的 y 总长度乘以 Δx 累加面积。
+#
+# 【图示推演】
+# rectangles = [[0,0,2,2], [1,0,2,3], [1,0,3,1]]
+# 离散 y 坐标: [0, 1, 2, 3] ─> 3 段基本区间 [0,1], [1,2], [2,3]
+# x=0 (入 [0,2]): len = 2
+# x=1 (入 [0,3],[0,1]): 加上 Δx=1 ─> 面积 += 2*1=2; len 更新为 3
+# x=2 (出 [0,2],[0,3]): 加上 Δx=1 ─> 面积 += 3*1=3; len 更新为 1
+# x=3 (出 [0,1]): 加上 Δx=1 ─> 面积 += 1*1=1; 总面积 = 6
+#
+# 【复杂度分析】
+# 时间复杂度：O(n log n)，共 2n 条扫描线事件，每次线段树区间更新耗时 O(log n)。
+# 空间复杂度：O(n)，用于存储事件、离散化数组及线段树节点。
+# ============================================================================
+
 class Node:
     def __init__(self):
         self.l = self.r = 0
@@ -18,6 +38,7 @@ class SegmentTree:
             self.build(u << 1, l, mid)
             self.build(u << 1 | 1, mid + 1, r)
 
+    # 仅在覆盖区间完全匹配时修改 cnt，因成对抵消故无需 pushdown
     def modify(self, u, l, r, k):
         if self.tr[u].l >= l and self.tr[u].r <= r:
             self.tr[u].cnt += k
@@ -29,6 +50,7 @@ class SegmentTree:
                 self.modify(u << 1 | 1, l, r, k)
         self.pushup(u)
 
+    # cnt 非零说明整段区间被覆盖；否则叶子清零、内部节点合并左右长度
     def pushup(self, u):
         if self.tr[u].cnt:
             self.tr[u].length = self.nums[self.tr[u].r + 1] - self.nums[self.tr[u].l]
@@ -56,6 +78,7 @@ class Solution:
         tree = SegmentTree(alls)
         m = {v: i for i, v in enumerate(alls)}
         ans = 0
+        # 遍历扫描线事件：先累加上一横段面积，再更新当前 y 区间覆盖次数
         for i, (x, y1, y2, k) in enumerate(segs):
             if i:
                 ans += tree.length * (x - segs[i - 1][0])

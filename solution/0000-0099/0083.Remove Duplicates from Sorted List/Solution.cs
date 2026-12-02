@@ -1,3 +1,22 @@
+// ============================================================================
+// 83. 删除排序链表中的重复元素：一次遍历
+//
+// 【算法思路】
+// 由于链表已按升序排列，重复元素必然相邻出现，且本题每个数值需保留第一次出现的节点，因此头节点必定保留，无需虚拟头节点。
+// 维护游标 cur 从 head 出发遍历链表：若 cur 与 cur.next 的值相等，说明 cur.next 是重复节点，令 cur.next 指向 cur.next.next 将其摘除；否则说明 cur 之后进入新的数值，将 cur 前移一位。
+//
+// 【图示推演】
+// 示例：head = [1, 1, 2, 3, 3]
+// 1) cur=1: cur.val(1) == cur.next.val(1) -> 删除第二个1 -> 1 -> 2 -> 3 -> 3
+// 2) cur=1: cur.val(1) != cur.next.val(2) -> cur 前移至 2
+// 3) cur=2: cur.val(2) != cur.next.val(3) -> cur 前移至 3
+// 4) cur=3: cur.val(3) == cur.next.val(3) -> 删除第二个3 -> 1 -> 2 -> 3
+// 5) cur.next 为空，遍历结束，返回 [1, 2, 3]
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点仅被检查一次；空间复杂度：O(1)。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * public class ListNode {
@@ -12,10 +31,13 @@
 public class Solution {
     public ListNode DeleteDuplicates(ListNode head) {
         ListNode cur = head;
+        // 保证 cur 与 cur.next 均存在后再执行相邻去重
         while (cur != null && cur.next != null) {
             if (cur.val == cur.next.val) {
+                // 跳过重复的后继节点，保持 cur 不变以应对连续多重复
                 cur.next = cur.next.next;
             } else {
+                // 后继值不同时再将 cur 前移
                 cur = cur.next;
             }
         }

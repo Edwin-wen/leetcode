@@ -1,3 +1,28 @@
+// clang-format off
+// ============================================================================
+// 699. 掉落的方块 - 方法一：动态开点线段树（区间覆盖 + 区间最大值）
+//
+// 【算法思路】
+// 方块 [l, w] 占据水平闭区间 [l, l + w - 1]（注意右端点减 1：题目规定仅擦过侧边不算着陆，因此 [1, 2] 与 [3, 4] 相邻但不重叠）。
+// 由于坐标范围可达 10^8 + 10^6（约 10^9），无法直接建立静态线段树数组，因此采用「动态开点线段树 + 懒标记」维护区间最大高度。
+// 每当方块 [l, w] 下落时：
+// 1) 查询区间 [l, r]（r = l + w - 1）内的当前最高高度，加上自身边长 w 得到该方块落稳后的顶面高度 h；
+// 2) 用 h 更新全局最大高度 mx 并记入答案；
+// 3) 将区间 [l, r] 整体区间赋值为 h（通过懒标记 add 延迟下传）。
+//
+// 【图示推演】
+// 示例：positions = [[1, 2], [2, 3], [6, 1]]
+// 1) 方块 [1, 2] -> 闭区间 [1, 2]：查询 [1, 2]=0 -> h=2 -> 更新 [1, 2]=2, mx=2
+// 2) 方块 [2, 3] -> 闭区间 [2, 4]：查询 [2, 4]=2 -> h=2+3=5 -> 更新 [2, 4]=5, mx=5
+// 3) 方块 [6, 1] -> 闭区间 [6, 6]：查询 [6, 6]=0 -> h=1 -> 更新 [6, 6]=1, mx=5
+// 结果返回：[2, 5, 5]
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log C)，其中 n 为方块数量，C = 10^9 为值域上界，每次查询与覆盖各需 O(log C) 时间。
+// - 空间复杂度：O(n log C)，每次操作至多动态创建 O(log C) 个线段树节点。
+// ============================================================================
+// clang-format on
+
 class Node {
     Node left;
     Node right;
@@ -27,6 +52,7 @@ class SegmentTree {
         if (l > r) {
             return;
         }
+        // 节点区间被 [l, r] 完全覆盖，直接赋值高度并记录懒标记
         if (node.l >= l && node.r <= r) {
             node.v = v;
             node.add = v;
@@ -50,6 +76,7 @@ class SegmentTree {
         if (l > r) {
             return 0;
         }
+        // 查询区间完全覆盖当前节点区间，直接返回节点维护的最大高度
         if (node.l >= l && node.r <= r) {
             return node.v;
         }
@@ -69,6 +96,7 @@ class SegmentTree {
     }
 
     public void pushdown(Node node) {
+        // 动态开点：在需要向下一层递归前创建缺失的左右子节点
         if (node.left == null) {
             node.left = new Node(node.l, node.mid);
         }
@@ -76,6 +104,7 @@ class SegmentTree {
             node.right = new Node(node.mid + 1, node.r);
         }
         if (node.add != 0) {
+            // 若存在挂起的区间赋值懒标记，则覆盖下发至左右子节点
             Node left = node.left, right = node.right;
             left.add = node.add;
             right.add = node.add;
@@ -92,6 +121,7 @@ class Solution {
         SegmentTree tree = new SegmentTree();
         int mx = 0;
         for (int[] p : positions) {
+            // 闭区间右端点设为 l + w - 1，使相邻擦边方块互不干扰
             int l = p[0], w = p[1], r = l + w - 1;
             int h = tree.query(l, r) + w;
             mx = Math.max(mx, h);

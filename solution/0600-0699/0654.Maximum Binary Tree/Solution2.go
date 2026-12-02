@@ -1,3 +1,21 @@
+// ============================================================================
+// 654. 最大二叉树 - 方法二：线段树优化区间最大值查询
+//
+// 【算法思路】
+// 方法一的性能瓶颈在于每次都要 O(n) 扫描区间找最大值。因为数组 nums 静态不变且元素互不相同，先预处理映射 d[val] = index + 1 记录每个数值对应的 1-based 下标，并构建一棵维护区间最大值的线段树。
+// 递归建树 dfs(l, r) 时，在 O(log n) 时间内向线段树查询 [l, r] 内的最大值 val，随后通过 d[val] 立即定位切分下标 i，再递归建左区间 [l, i - 1] 与右区间 [i + 1, r]。
+//
+// 【图示推演】
+// 示例：nums = [3, 2, 1, 6, 0, 5]，建立位置映射 d[6]=4, d[3]=1, d[5]=6...
+// dfs(1, 6): 线段树查询最大值 6 -> i=d[6]=4 -> 根 6
+//   ├─ dfs(1, 3): 线段树查询最大值 3 -> i=1 -> 根 3 -> dfs(2, 3)...
+//   └─ dfs(5, 6): 线段树查询最大值 5 -> i=6 -> 根 5 -> dfs(5, 5)...
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log n)，线段树建树耗时 O(n)，共进行 n 次区间最大值查询，每次 O(log n)。
+// - 空间复杂度：O(n)，线段树节点数组（4n 规模）、位置映射与递归栈空间均为 O(n)。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -8,6 +26,7 @@
  */
 func constructMaximumBinaryTree(nums []int) *TreeNode {
 	d := make([]int, 1010)
+	// 记录每个元素值到 1-based 下标的映射，用于快速获取分割位置
 	for i, v := range nums {
 		d[v] = i + 1
 	}
@@ -17,6 +36,7 @@ func constructMaximumBinaryTree(nums []int) *TreeNode {
 		if l > r {
 			return nil
 		}
+		// 通过线段树 O(log n) 查询 [l, r] 的最大值 val
 		val := tree.query(1, l, r)
 		root := &TreeNode{Val: val}
 		root.Left = dfs(l, d[val]-1)
@@ -61,6 +81,7 @@ func (t *segmentTree) build(u, l, r int) {
 	t.pushup(u)
 }
 
+// 线段树标准区间最大值递归查询
 func (t *segmentTree) query(u, l, r int) int {
 	if t.tr[u].l >= l && t.tr[u].r <= r {
 		return t.tr[u].v

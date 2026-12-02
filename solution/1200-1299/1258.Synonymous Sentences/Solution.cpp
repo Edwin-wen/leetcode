@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 1258. 近义词句子 - 方法一：并查集 + DFS
+//
+// 【算法思路】
+// 近义关系具有传递性，因此所有近义词构成若干个等价类（连通分量）。先收集 synonyms 中出现的所有不重复单词并编号，用并查集将每一对近义词合并。
+// 按并查集根节点将同义词分组到 g[root] 中，并将每个连通分量内的单词按字典序升序排序，这样后续 DFS 生成的句子天然有序。
+// 将 text 按空格拆分为单词数组 sentence，使用 DFS 逐词位回溯：若当前词不在近义词表中则原样保留，否则依次枚举其所在同义词组的所有单词递归下一位置。
+//
+// 【图示推演】
+// synonyms = [[happy,joy],[sad,sorrow],[joy,cheerful]]
+// 并查集分组并排序: {cheerful, happy, joy}, {sad, sorrow}
+// text = 「I am happy ... sad」 -> DFS 逐位展开 3 x 2 = 6 个按字典序排列的句子
+//
+// 【复杂度分析】
+// 时间复杂度：O(M log M + K * L)，其中 M 为近义词总数，K 为生成句子总数，L 为句子长度。
+// 空间复杂度：O(M + L)，用于并查集、分组表与回溯路径（不含返回值）。
+// ============================================================================
+// clang-format on
+
 class UnionFind {
 public:
     UnionFind(int n) {
@@ -46,6 +66,7 @@ public:
         }
         UnionFind uf(n);
         for (auto& pairs : synonyms) {
+            // 用并查集合并每一对近义词，形成同义连通分量
             uf.unite(d[pairs[0]], d[pairs[1]]);
         }
         vector<vector<int>> g(n);
@@ -53,6 +74,7 @@ public:
             g[uf.find(i)].push_back(i);
         }
         for (int i = 0; i < n; ++i) {
+            // 将每个同义词连通分量按字典序升序排列，保证 DFS 结果有序
             sort(g[i].begin(), g[i].end(), [&](int a, int b) {
                 return words[a] < words[b];
             });
@@ -82,6 +104,7 @@ public:
                 dfs(i + 1);
                 t.pop_back();
             } else {
+                // 当前词存在近义词时，依次枚举其同义词组中的所有候选词并回溯
                 for (int j : g[uf.find(d[sentence[i]])]) {
                     t.emplace_back(words[j]);
                     dfs(i + 1);

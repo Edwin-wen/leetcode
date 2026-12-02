@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 1114. 按序打印 - 方法一：多线程 + 锁或信号量
+// 【算法思路】
+// 三个线程可能以任意顺序调用 first、second、third，需通过同步原语建立 first -> second -> third 的单向依赖链。
+// 使用两把互斥锁（初始均已加锁）分别阻塞 second 和 third：first 执行完释放第二把锁，second 获取后执行并释放第三把锁，third 获取后执行。
+// 【图示推演】
+// 初始状态：m2=已锁, m3=已锁
+// 线程 A: first()  -> 打印 「first」  -> unlock(m2)
+// 线程 B: second() -> lock(m2) [等待A释放] -> 打印 「second」 -> unlock(m3)
+// 线程 C: third()  -> lock(m3) [等待B释放] -> 打印 「third」
+// 【复杂度分析】
+// 时间复杂度：O(1)。
+// 空间复杂度：O(1)。
+//
+// 【语言实现说明】
+// Java 版本使用三个 Semaphore（初值 1、0、0）实现，与方法二的三信号量思路一致。
+// ============================================================================
+// clang-format on
+
 class Foo {
     private Semaphore a = new Semaphore(1);
     private Semaphore b = new Semaphore(0);
@@ -7,20 +27,25 @@ class Foo {
     }
 
     public void first(Runnable printFirst) throws InterruptedException {
+        // 获取信号量 a 的许可后执行 first
         a.acquire(1);
         // printFirst.run() outputs "first". Do not change or remove this line.
         printFirst.run();
+        // 释放信号量 b，唤醒等待中的 second
         b.release(1);
     }
 
     public void second(Runnable printSecond) throws InterruptedException {
+        // 等待信号量 b 的许可
         b.acquire(1);
         // printSecond.run() outputs "second". Do not change or remove this line.
         printSecond.run();
+        // 释放信号量 c，唤醒等待中的 third
         c.release(1);
     }
 
     public void third(Runnable printThird) throws InterruptedException {
+        // 等待信号量 c 的许可
         c.acquire(1);
         // printThird.run() outputs "third". Do not change or remove this line.
         printThird.run();

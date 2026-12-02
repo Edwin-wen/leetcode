@@ -1,3 +1,23 @@
+# ============================================================================
+# 1670. 设计前中后队列 - 方法一：两个双端队列
+#
+# 【算法思路】
+# 将队列拆分为前半部分 q1 和后半部分两个双端队列 q2，并通过 rebalance 始终维持不变式：
+# len(q1) <= len(q2) <= len(q1) + 1（即 q2 比 q1 最多多 1 个元素）。
+# pushFront/pushMiddle 分别插到 q1 首/尾，pushBack 插到 q2 尾，每次操作后调用 rebalance。
+# popMiddle 时：若两队列等长则弹出 q1 尾（靠前中点），否则弹出 q2 头；popFront/popBack 分别从 q1 首（空则 q2 首）与 q2 尾弹出。
+#
+# 【图示推演】
+#   pushFront(1): q1=[1], q2=[] -> rebalance -> q1=[], q2=[1]
+#   pushBack(2):  q1=[], q2=[1,2] -> rebalance -> q1=[1], q2=[2]
+#   pushMiddle(3): q1=[1,3], q2=[2] -> rebalance -> q1=[1], q2=[3,2]
+#   popMiddle():  len(q1)<len(q2) -> 弹出 q2 头 3 -> q1=[1], q2=[2]
+#
+# 【复杂度分析】
+# 时间复杂度：所有 push / pop 操作均为 O(1)。
+# 空间复杂度：O(n)，其中 n 为队列中元素总数。
+# ============================================================================
+
 class FrontMiddleBackQueue:
     def __init__(self):
         self.q1 = deque()
@@ -28,6 +48,7 @@ class FrontMiddleBackQueue:
     def popMiddle(self) -> int:
         if not self.q1 and not self.q2:
             return -1
+        # 等长时弹出 q1 队尾，否则弹出 q2 队首
         if len(self.q1) == len(self.q2):
             val = self.q1.pop()
         else:
@@ -43,8 +64,10 @@ class FrontMiddleBackQueue:
         return val
 
     def rebalance(self):
+        # 若 q1 比 q2 长，将 q1 尾元素移到 q2 头部
         if len(self.q1) > len(self.q2):
             self.q2.appendleft(self.q1.pop())
+        # 若 q2 比 q1 多超 1 个，将 q2 头元素移到 q1 尾部
         if len(self.q2) > len(self.q1) + 1:
             self.q1.append(self.q2.popleft())
 

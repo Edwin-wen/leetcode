@@ -1,3 +1,23 @@
+// ============================================================================
+// 1110. 删点成林 - 方法一：DFS
+// 【算法思路】
+// 先将 to_delete 中的待删节点值存入布尔数组（或哈希集合）s，以 O(1) 时间判断节点是否需要删除。
+// 使用后序 DFS 函数 dfs(root)：先递归处理左右子树并更新 root.left 与 root.right；若当前节点需删除，则将其非空的左右孩子作为新树根加入答案，并向上返回空指针以切断父子边；否则返回当前节点。
+// 递归结束后，若原根节点 root 未被删除，也将其加入答案列表。
+// 【图示推演】
+// 示例：root = [1,2,3,4,5,6,7], to_delete = [3,5]
+//         1                 删除 3、5 后：
+//       ╱   ╲                 1      6    7
+//      2     [3]             ╱
+//     ╱ ╲   ╱   ╲           2
+//    4  [5] 6    7         ╱
+//                         4
+// 后序回溯：删 5 切断 2.right；删 3 时收集 6、7 并切断 1.right；最后收集根 1
+// 【复杂度分析】
+// 时间复杂度：O(n)，其中 n 为二叉树节点数，每个节点访问一次。
+// 空间复杂度：O(n)，用于存储待删标记与递归调用栈。
+// ============================================================================
+
 /**
  * Definition for a binary tree node.
  * type TreeNode struct {
@@ -9,6 +29,7 @@
 func delNodes(root *TreeNode, to_delete []int) (ans []*TreeNode) {
 	s := make([]bool, 1001)
 	for _, x := range to_delete {
+		// 用布尔切片标记所有待删节点值
 		s[x] = true
 	}
 	var dfs func(*TreeNode) *TreeNode
@@ -16,19 +37,24 @@ func delNodes(root *TreeNode, to_delete []int) (ans []*TreeNode) {
 		if root == nil {
 			return nil
 		}
+		// 先递归更新左右子树
 		root.Left = dfs(root.Left)
 		root.Right = dfs(root.Right)
+		// 当前节点无需删除，原样返回
 		if !s[root.Val] {
 			return root
 		}
 		if root.Left != nil {
+			// 当前节点待删，将非空左孩子加入森林
 			ans = append(ans, root.Left)
 		}
 		if root.Right != nil {
+			// 当前节点待删，将非空右孩子加入森林
 			ans = append(ans, root.Right)
 		}
 		return nil
 	}
+	// 若原根节点存活，加入结果
 	if dfs(root) != nil {
 		ans = append(ans, root)
 	}

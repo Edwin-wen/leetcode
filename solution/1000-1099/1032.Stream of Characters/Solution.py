@@ -1,3 +1,21 @@
+# ============================================================================
+# 1032. 字符流 - 方法一：前缀树
+#
+# 【算法思路】
+# 每次查询需要判断当前字符流的某个后缀是否属于 words，若将 words 中每个单词反转后插入前缀树（Trie），则「后缀匹配」等价于「从字符流末尾向前做前缀匹配」。
+# 查询时将新字符追加到历史流末尾，从后往前在 Trie 中逐字符向下走，一旦经过 isEnd 为 true 的节点即匹配成功；若子节点不存在则提前返回 false。
+#
+# 【图示推演】
+# 示例：words = [「cd」, 「f」, 「kl」]
+# 反转建 Trie：root -> d -> c(end) | root -> f(end) | root -> l -> k(end)
+# 流 「abcd」 查询：倒序走 d -> c(end) => 返回 true
+# 流 「abcde」 查询：倒序走 e（无子节点）=> 返回 false
+#
+# 【复杂度分析】
+# - 时间复杂度：初始化 O(L)，单次 query 为 O(M)，其中 L 为所有单词总长，M 为最长单词长度（不超过 200）。
+# - 空间复杂度：O(L + Q)，Trie 占用 O(L)，保存字符流占用 O(Q)（Q 为查询次数）。
+# ============================================================================
+
 class Trie:
     def __init__(self):
         self.children = [None] * 26
@@ -5,6 +23,7 @@ class Trie:
 
     def insert(self, w: str):
         node = self
+        # 将单词反转后插入 Trie，实现后缀转前缀匹配
         for c in w[::-1]:
             idx = ord(c) - ord('a')
             if node.children[idx] is None:
@@ -14,6 +33,7 @@ class Trie:
 
     def search(self, w: list[str]) -> bool:
         node = self
+        # 倒序扫描最近字符在 Trie 中查找匹配后缀
         for c in w[::-1]:
             idx = ord(c) - ord('a')
             if node.children[idx] is None:
@@ -34,6 +54,7 @@ class StreamChecker:
 
     def query(self, letter: str) -> bool:
         self.cs.append(letter)
+        # 单词最大长度不超过 200，只需截取末尾至多 201 个字符查询
         return self.trie.search(self.cs[-self.limit :])
 
 

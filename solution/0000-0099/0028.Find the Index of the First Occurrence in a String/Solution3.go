@@ -1,7 +1,29 @@
+// ============================================================================
+// 28. 找出字符串中第一个匹配项的下标 - 方法三：KMP 算法
+//
+// 【算法思路】
+// 先对模式串 needle 构建前缀函数 nxt：nxt[i] 表示子串 needle[0..i] 的最长相等真前后缀长度。
+// 随后在文本串 haystack 上匹配：若当前字符匹配成功则双指针同进；若失配且 j > 0，则令 j 回退到 nxt[j - 1] 继续尝试。
+// 因为已匹配的前缀部分可以由自身最长前后缀直接对齐，文本串指针 i 永不回退；当 j == m 时返回起始位置 i - m + 1。
+//
+// 【图示推演】
+// needle = 「issip」 -> nxt = [0, 0, 0, 1, 0]
+// haystack = 「mississippi」:
+//   i=1..4 「issi」 匹配到 j=4, 遇 haystack[5]=「s」 != 「p」 失配
+//   查 nxt[3] = 1 -> j 直接跳回 1 (保留已匹配的「i」继续比对)
+//   ... 匹配至 j == 5 时返回 i - 5 + 1 = 4
+//
+// 【复杂度分析】
+// 时间复杂度：O(n + m)，前缀函数预处理 O(m)，文本串扫描过程中 j 总增量与总回退量均不超过 n。
+// 空间复杂度：O(m)，用于存储模式串的前缀函数数组 nxt。
+// ============================================================================
+
 func strStr(haystack string, needle string) int {
 	n, m := len(haystack), len(needle)
 	nxt := make([]int, m)
+	// 构建模式串的前缀函数数组 nxt
 	for i, j := 1, 0; i < m; i++ {
+		// 前缀匹配失败时不断回退 j = nxt[j - 1]
 		for j > 0 && needle[i] != needle[j] {
 			j = nxt[j-1]
 		}
@@ -10,13 +32,16 @@ func strStr(haystack string, needle string) int {
 		}
 		nxt[i] = j
 	}
+	// 主匹配阶段：单次遍历 haystack，指针 i 永不回溯
 	for i, j := 0, 0; i < n; i++ {
+		// 字符不等时依据 nxt 快速跳过已验证不可能对齐的前缀
 		for j > 0 && haystack[i] != needle[j] {
 			j = nxt[j-1]
 		}
 		if haystack[i] == needle[j] {
 			j++
 		}
+		// 匹配长度达到 m 即返回首个命中位置
 		if j == m {
 			return i - m + 1
 		}

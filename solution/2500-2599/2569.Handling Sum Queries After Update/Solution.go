@@ -1,3 +1,24 @@
+// ============================================================================
+// 2569. 更新数组后处理求和查询 - 方法一：线段树
+//
+// 【算法思路】
+// 操作 3 仅查询 nums2 所有元素的总和，操作 2 使 nums2 总和增加 p * sum(nums1)，
+// 因此无需维护 nums2 的每个元素，只需用一个 64 位整数 s 实时记录 sum(nums2)。
+// 核心瓶颈在于操作 1 对 nums1 的区间 [l, r] 执行 0/1 翻转：使用带懒标记（lazy）的线段树维护 nums1 的区间和（1 的个数）。
+// 整段翻转时，将 lazy 异或 1，区间和更新为 (r - l + 1) - s；操作 2 查询根节点总和并累加 p * sum(nums1) 到 s。
+//
+// 【图示推演】
+// 以 nums1 = [1, 0, 1], nums2 = [0, 0, 0], queries = [[1,1,1],[2,1,0],[3,0,0]] 为例：
+//   初始：s = 0，线段树根区间 [1,3] 和为 2
+//   [1,1,1]：翻转 1-based [2,2] -> 根区间和变为 3
+//   [2,1,0]：s += 1 * query(1,1,3) = 0 + 3 = 3
+//   [3,0,0]：记录当前 s = 3，最终返回 [3]。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n + m log n)，其中 n 为数组长度，m 为操作次数，建树 O(n)，每次区间修改/查询 O(log n)。
+// 空间复杂度：O(n)，线段树节点数组占用 4n 空间。
+// ============================================================================
+
 type node struct {
 	l, r, s, lazy int
 }
@@ -32,6 +53,7 @@ func (t *segmentTree) build(u, l, r int) {
 
 func (t *segmentTree) modify(u, l, r int) {
 	if t.tr[u].l >= l && t.tr[u].r <= r {
+		// 整段覆盖时翻转懒标记并更新区间 1 的个数为 len - s
 		t.tr[u].lazy ^= 1
 		t.tr[u].s = t.tr[u].r - t.tr[u].l + 1 - t.tr[u].s
 		return
@@ -68,6 +90,7 @@ func (t *segmentTree) pushup(u int) {
 }
 
 func (t *segmentTree) pushdown(u int) {
+	// 将翻转标记下传给左右子树并清空当前节点标记
 	if t.tr[u].lazy == 1 {
 		mid := (t.tr[u].l + t.tr[u].r) >> 1
 		t.tr[u<<1].s = mid - t.tr[u].l + 1 - t.tr[u<<1].s
@@ -88,6 +111,7 @@ func handleQuery(nums1 []int, nums2 []int, queries [][]int) (ans []int64) {
 		if q[0] == 1 {
 			tree.modify(1, q[1]+1, q[2]+1)
 		} else if q[0] == 2 {
+			// 操作 2 利用线段树根节点总和 O(1) 增量更新 nums2 总和
 			s += int64(q[1] * tree.query(1, 1, len(nums1)))
 		} else {
 			ans = append(ans, s)

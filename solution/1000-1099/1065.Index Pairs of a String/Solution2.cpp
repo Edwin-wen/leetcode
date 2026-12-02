@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 1065. 字符串的索引对 - 方法二：前缀树（Trie）匹配
+//
+// 【算法思路】
+// 将所有目标单词插入同一棵前缀树 Trie，并在单词结尾节点标记 isEnd = true。
+// 外层按序枚举子串左端点 i，内层从 Trie 根节点出发随 j 向右逐字符转移：一旦当前字符在树中没有对应子节点，即可提前 break 终止该左端点的后续匹配；若途经 isEnd 为真的节点，则将 [i, j] 加入答案。
+//
+// 【图示推演】
+// words = [「aba」, 「ab」] -> Trie 路径: root -a-> n1 -b-> n2(end) -a-> n3(end)
+// text = 「ababa」:
+//   i=0: j=0('a')->n1, j=1('b')->n2(end)->记[0,1], j=2('a')->n3(end)->记[0,2], j=3('b')失配break
+//   i=1: j=1('b') 根节点无 'b' 立即 break
+//   i=2: 类似 i=0，依次命中 [2,3] 与 [2,4]
+//
+// 【复杂度分析】
+// 时间复杂度：O(W * L + n * min(n, maxL))，建树后每个起点至多走最大单词长度步；空间复杂度：O(W * L * 26)。
+// ============================================================================
+// clang-format on
+
 class Trie {
 public:
     vector<Trie*> children;
@@ -11,6 +31,7 @@ public:
         Trie* node = this;
         for (char c : word) {
             c -= 'a';
+            // 插入单词时若对应字母分支不存在则新建 Trie 节点
             if (!node->children[c]) node->children[c] = new Trie();
             node = node->children[c];
         }
@@ -22,6 +43,7 @@ class Solution {
 public:
     vector<vector<int>> indexPairs(string text, vector<string>& words) {
         Trie* trie = new Trie();
+        // 将词典中所有单词依次插入前缀树
         for (auto w : words) trie->insert(w);
         int n = text.size();
         vector<vector<int>> ans;
@@ -29,8 +51,10 @@ public:
             Trie* node = trie;
             for (int j = i; j < n; ++j) {
                 int idx = text[j] - 'a';
+                // 一旦在前缀树上失配，以 i 为起点的更长子串均不可能匹配，直接剪枝
                 if (!node->children[idx]) break;
                 node = node->children[idx];
+                // 走到单词结尾标记节点时，记录完整匹配区间 [i, j]
                 if (node->isEnd) ans.push_back({i, j});
             }
         }

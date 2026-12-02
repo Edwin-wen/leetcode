@@ -1,3 +1,26 @@
+// ============================================================================
+// 1670. 设计前中后队列 - 方法一：两个双端队列
+//
+// 【算法思路】
+// 将队列拆分为前半部分 q1 和后半部分两个双端队列 q2，并通过 rebalance 始终维持不变式：
+// len(q1) <= len(q2) <= len(q1) + 1（即 q2 比 q1 最多多 1 个元素）。
+// pushFront/pushMiddle 分别插到 q1 首/尾，pushBack 插到 q2 尾，每次操作后调用 rebalance。
+// popMiddle 时：若两队列等长则弹出 q1 尾（靠前中点），否则弹出 q2 头；popFront/popBack 分别从 q1 首（空则 q2 首）与 q2 尾弹出。
+//
+// 【图示推演】
+//   pushFront(1): q1=[1], q2=[] -> rebalance -> q1=[], q2=[1]
+//   pushBack(2):  q1=[], q2=[1,2] -> rebalance -> q1=[1], q2=[2]
+//   pushMiddle(3): q1=[1,3], q2=[2] -> rebalance -> q1=[1], q2=[3,2]
+//   popMiddle():  len(q1)<len(q2) -> 弹出 q2 头 3 -> q1=[1], q2=[2]
+//
+// 【复杂度分析】
+// 时间复杂度：所有 push / pop 操作均为 O(1)。
+// 空间复杂度：O(n)，其中 n 为队列中元素总数。
+//
+// 【语言实现说明】
+// Go 标准库无内置双端队列，本实现手写了基于双切片的 Deque 模板。
+// ============================================================================
+
 type FrontMiddleBackQueue struct {
 	q1, q2 Deque
 }
@@ -40,6 +63,7 @@ func (this *FrontMiddleBackQueue) PopMiddle() int {
 		return -1
 	}
 	var val int
+	// 两队列等长时弹出 q1 队尾，否则弹出 q2 队首
 	if this.q1.Size() == this.q2.Size() {
 		val = this.q1.PopBack()
 	} else {
@@ -59,6 +83,7 @@ func (this *FrontMiddleBackQueue) PopBack() int {
 }
 
 func (this *FrontMiddleBackQueue) rebalance() {
+	// 维护不变式 len(q1) <= len(q2) <= len(q1) + 1
 	if this.q1.Size() > this.q2.Size() {
 		this.q2.PushFront(this.q1.PopBack())
 	}
@@ -68,6 +93,7 @@ func (this *FrontMiddleBackQueue) rebalance() {
 }
 
 // template
+// 双切片实现均摊 O(1) 的双端队列 Deque
 type Deque struct{ l, r []int }
 
 func (q Deque) Empty() bool {

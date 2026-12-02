@@ -1,13 +1,32 @@
+// ============================================================================
+// 2398. 预算内的最多机器人数目 - 方法一：双指针 + 单调队列
+// 【算法思路】
+// 连续子数组 [l, r] 的总开销为 max(chargeTimes[l..r]) + (r - l + 1) * sum(runningCosts[l..r])，该开销随区间扩张单调不减，因此可用滑动窗口维护最长合法区间。
+// 右指针 r 向右扩张时，累加运行开销 s，并用单调递减双端队列 q 维护窗口内 chargeTimes 的最大值下标；若总开销超过 budget，则不断弹出过期队头并右移左指针 l，每步更新最大窗口长度。
+// 【图示推演】
+// 以 chargeTimes = [3, 6, 1, 3, 4], runningCosts = [2, 1, 3, 4, 5], budget = 25 为例：
+//   r=0: 窗口[0,0], max=3, s=2, 开销=3+1*2=5 <= 25   -> ans=1
+//   r=1: 窗口[0,1], max=6, s=3, 开销=6+2*3=12 <= 25  -> ans=2
+//   r=2: 窗口[0,2], max=6, s=6, 开销=6+3*6=24 <= 25  -> ans=3
+//   r=3: 窗口[0,3], max=6, s=10, 开销=46 > 25 -> 收缩 l 至 2，窗口[2,3] 开销=3+2*7=17 <= 25
+//   r=4: 窗口[2,4], 开销超预算 -> 收缩至 [3,4]，最终 ans = 3
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个下标至多入队和出队各一次，左右指针均单调右移。
+// 空间复杂度：O(n)，单调队列最多存储 n 个下标。
+// ============================================================================
+
 func maximumRobots(chargeTimes []int, runningCosts []int, budget int64) (ans int) {
 	q := Deque{}
 	s := int64(0)
 	l := 0
 	for r, t := range chargeTimes {
 		s += int64(runningCosts[r])
+		// 维护单调递减队列，保证队头为窗口内最大充电时间下标
 		for !q.Empty() && chargeTimes[q.Back()] <= t {
 			q.PopBack()
 		}
 		q.PushBack(r)
+		// 总开销超预算时不断右移左指针并同步维护队头与运行开销和
 		for !q.Empty() && int64(r-l+1)*s+int64(chargeTimes[q.Front()]) > budget {
 			if q.Front() == l {
 				q.PopFront()
@@ -15,6 +34,7 @@ func maximumRobots(chargeTimes []int, runningCosts []int, budget int64) (ans int
 			s -= int64(runningCosts[l])
 			l++
 		}
+		// 更新满足预算的最大窗口长度
 		ans = max(ans, r-l+1)
 	}
 	return

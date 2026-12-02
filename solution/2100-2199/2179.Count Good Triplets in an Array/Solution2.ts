@@ -1,3 +1,22 @@
+// ============================================================================
+// 2179. 统计数组中好三元组数目 - 方法二：线段树
+//
+// 【算法思路】
+// 整体思路与方法一相同：枚举 nums1 中的每个元素作为好三元组的中间值 y，设其在 nums2 中的 1-based 位置为 p。
+// 使用线段树维护区间 [1, n] 内已遍历元素的个数，单次查询 [1, p] 得到左侧合法元素数 left，结合 [1, n] 总数算出右侧尚未遍历且位置大于 p 的元素数 right = (n - p) - (total - left)，累加 left * right 后单点更新位置 p 加 1。
+//
+// 【图示推演】
+// 以 nums1 = [2,0,1,3], nums2 = [0,1,2,3] 为例，pos = {0:1, 1:2, 2:3, 3:4}：
+//   num=2 (p=3): query[1,3]=0 -> left=0, right=1 -> +0, modify(3,+1)
+//   num=0 (p=1): query[1,1]=0 -> left=0, right=2 -> +0, modify(1,+1)
+//   num=1 (p=2): query[1,2]=1 -> left=1, right=1 -> +1, modify(2,+1)
+//   num=3 (p=4): query[1,4]=3 -> left=3, right=0 -> +0 -> 总计 1 个好三元组
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log n)，建树 O(n)，每次单点修改与区间查询均为 O(log n)。
+// - 空间复杂度：O(n)，线段树节点数组大小为 4n。
+// ============================================================================
+
 class Node {
     l: number = 0;
     r: number = 0;
@@ -61,6 +80,7 @@ class SegmentTree {
 function goodTriplets(nums1: number[], nums2: number[]): number {
     const n = nums1.length;
     const pos = new Map<number, number>();
+    // 记录各值在 nums2 中的 1-based 位置
     nums2.forEach((v, i) => pos.set(v, i + 1));
 
     const tree = new SegmentTree(n);
@@ -68,10 +88,12 @@ function goodTriplets(nums1: number[], nums2: number[]): number {
 
     for (const num of nums1) {
         const p = pos.get(num)!;
+        // 通过线段树区间查询计算 left 与 right
         const left = tree.query(1, 1, p);
         const total = tree.query(1, 1, n);
         const right = n - p - (total - left);
         ans += left * right;
+        // 将位置 p 单点加 1 标记为已遍历
         tree.modify(1, p, 1);
     }
 

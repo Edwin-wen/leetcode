@@ -1,3 +1,23 @@
+# ============================================================================
+# 432. 全 O(1) 的数据结构 - 方法一：哈希表 + 双向循环链表桶
+#
+# 【算法思路】
+# 要求 inc、dec、getMaxKey、getMinKey 均在 O(1) 平均时间内完成。
+# 构建带哨兵节点 root 的双向循环链表，链表中每个节点 Node 代表一个出现次数桶（cnt 及该次数下的字符串集合 keys），并按 cnt 严格递增排成环：root.next 始终指向最小计数桶，root.prev 始终指向最大计数桶。
+# 辅以哈希表 nodes 映射 key -> 所在链表桶节点。每次 inc 或 dec 只会让 key 的计数加 1 或减 1，因此只需在当前桶的相邻前驱/后继移动 key（若目标计数桶不存在则 O(1) 插入新桶，原桶空了则 O(1) 删除）。
+#
+# 【图示推演】
+# 双向循环链表结构：
+#   root(哨兵) <-> Node(cnt=1, keys={「leet」}) <-> Node(cnt=2, keys={「hello」}) <-> (回 root)
+#   getMinKey(): 取 root.next.keys 中任意元素 -> 「leet」
+#   getMaxKey(): 取 root.prev.keys 中任意元素 -> 「hello」
+#   inc(「leet」): 「leet」从 cnt=1 桶移至相邻 cnt=2 桶；原 cnt=1 桶变空后从链表摘除。
+#
+# 【复杂度分析】
+# 时间复杂度：所有操作（inc、dec、getMaxKey、getMinKey）均摊时间复杂度为 O(1)。
+# 空间复杂度：O(k)，k 为当前存储的不同字符串数量。
+# ============================================================================
+
 class Node:
     def __init__(self, key='', cnt=0):
         self.prev = None
@@ -27,6 +47,7 @@ class AllOne:
     def inc(self, key: str) -> None:
         root, nodes = self.root, self.nodes
         if key not in nodes:
+            # 首次插入 key 时接入或创建计数为 1 的桶
             if root.next == root or root.next.cnt > 1:
                 nodes[key] = root.insert(Node(key, 1))
             else:
@@ -35,12 +56,14 @@ class AllOne:
         else:
             curr = nodes[key]
             next = curr.next
+            # 将 key 从 curr 桶移至计数为 curr.cnt + 1 的后继桶（必要时新建）
             if next == root or next.cnt > curr.cnt + 1:
                 nodes[key] = curr.insert(Node(key, curr.cnt + 1))
             else:
                 next.keys.add(key)
                 nodes[key] = next
             curr.keys.discard(key)
+            # 原计数桶无剩余 key 时立即从链表移除
             if not curr.keys:
                 curr.remove()
 
@@ -51,6 +74,7 @@ class AllOne:
             nodes.pop(key)
         else:
             prev = curr.prev
+            # dec 时若新计数仍大于 0，将 key 移至前驱 cnt - 1 桶
             if prev == root or prev.cnt < curr.cnt - 1:
                 nodes[key] = prev.insert(Node(key, curr.cnt - 1))
             else:
@@ -61,6 +85,7 @@ class AllOne:
             curr.remove()
 
     def getMaxKey(self) -> str:
+        # 循环哨兵 root 的前驱与后继分别对应最大和最小计数桶
         return next(iter(self.root.prev.keys))
 
     def getMinKey(self) -> str:

@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 139. 单词拆分 - 方法二：前缀树 + 动态规划
+//
+// 【算法思路】
+// 方法一每次切分都需切片并重新哈希子串。将 wordDict 预先插入前缀树（Trie），可在扫描起点固定时顺着 Trie 节点一步步向后匹配，一旦失配立即剪枝 break，省去子串切片开销。
+// 定义状态 f[i] 表示后缀 s[i..n-1] 能否被成功拆分成词典单词，初始边界 f[n] = true（空后缀合法）。
+// 从后往前枚举起点 i (n-1 到 0)，从树根出发顺次匹配字符 s[j] (j >= i)：若某步子节点为空则无法再成词直接中断；若当前节点为单词结尾 isEnd 且 f[j+1] 为真，则标记 f[i] = true，最终答案即 f[0]。
+//
+// 【图示推演】
+// 示例：s = 「leetcode」, Trie 含 「leet」, 「code」
+// f[8] = True
+// i=4: j=4..7 沿 Trie 匹配到「code」(isEnd=True) 且 f[8]=True -> f[4] = True
+// i=0: j=0..3 沿 Trie 匹配到「leet」(isEnd=True) 且 f[4]=True -> f[0] = True -> 返回 True
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n^2 + L)，L 为字典总字符数（建树）；DP 对每个起点最多顺 Trie 匹配到末尾 O(n^2)。
+// - 空间复杂度：O(n + L)，DP 数组占 O(n)，前缀树占 O(L * 26)。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public boolean wordBreak(String s, List<String> wordDict) {
         Trie trie = new Trie();
@@ -6,15 +27,18 @@ class Solution {
         }
         int n = s.length();
         boolean[] f = new boolean[n + 1];
+        // f[i] 表示后缀 s[i..n-1] 能否被拆分，f[n] = true 为边界
         f[n] = true;
         for (int i = n - 1; i >= 0; --i) {
             Trie node = trie;
             for (int j = i; j < n; ++j) {
                 int k = s.charAt(j) - 'a';
+                // 前缀树失配即提前终止当前起点 i 的内层扫描
                 if (node.children[k] == null) {
                     break;
                 }
                 node = node.children[k];
+                // 当前前缀成词且剩余部分 f[j+1] 可拆分时，f[i] 置为 true
                 if (node.isEnd && f[j + 1]) {
                     f[i] = true;
                     break;

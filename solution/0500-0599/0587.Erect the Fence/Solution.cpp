@@ -1,13 +1,34 @@
+// clang-format off
+// ============================================================================
+// 587. 安装栅栏 - 方法一：Andrew 单调链凸包算法
+//
+// 【算法思路】
+// 将所有坐标按 x 升序、x 相同时按 y 升序排列。先从左到右扫描构造下凸壳，再从右到左扫描构造上凸壳。
+// 由于栅栏边上的共线点也必须保留，仅当叉积 cross(栈顶, 次栈顶, 新点) < 0（发生右拐）时才弹出栈顶；并用 vis 避免重复选取下凸壳顶点。
+//
+// 【图示推演】
+//   排序后起点 P0 必在凸包上，先正向扫下凸壳:
+//     stack 压入点时若新拐向 < 0 则退栈并清除 vis
+//   再逆向扫上凸壳 (跳过已用点, 起点 P0 未被 vis 标记故最终回到 P0):
+//     最后剔除栈尾重复的起点 P0 即得完整凸包顶点集
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)（排序主导，扫描为 O(n)），空间复杂度 O(n)。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     vector<vector<int>> outerTrees(vector<vector<int>>& trees) {
         int n = trees.size();
         if (n < 4) return trees;
+        // 按 (x, y) 字典序升序排列所有点
         sort(trees.begin(), trees.end());
         vector<int> vis(n);
         vector<int> stk(n + 10);
         int cnt = 1;
         for (int i = 1; i < n; ++i) {
+            // 正向构造下凸壳：仅严格右拐（叉积 < 0）时退栈，保留共线边界点
             while (cnt > 1 && cross(trees[stk[cnt - 1]], trees[stk[cnt - 2]], trees[i]) < 0) vis[stk[--cnt]] = false;
             vis[i] = true;
             stk[cnt++] = i;
@@ -15,6 +36,7 @@ public:
         int m = cnt;
         for (int i = n - 1; i >= 0; --i) {
             if (vis[i]) continue;
+            // 反向构造上凸壳，跳过已在下凸壳中的点并最终绕回起点
             while (cnt > m && cross(trees[stk[cnt - 1]], trees[stk[cnt - 2]], trees[i]) < 0) --cnt;
             stk[cnt++] = i;
         }

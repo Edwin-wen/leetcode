@@ -1,3 +1,18 @@
+# ============================================================================
+# 993. 二叉树的堂兄弟节点 - 方法一：BFS
+# 【算法思路】
+# 堂兄弟节点要求深度相同且父节点不同。利用队列进行层序遍历，队列中同时保存 (当前节点, 父节点) 二元组。
+# 按层推进深度 depth，遇到值为 x 或 y 的节点时分别记录其深度与父节点，遍历完成后判断 d1 == d2 && p1 != p2 即可。
+# 【图示推演】
+# 示例：root = [1, 2, 3, null, 4, null, 5], x = 5, y = 4
+#   depth=0: 出队 (1, null) -> 入队 (2, 1), (3, 1)
+#   depth=1: 出队 (2, 1), (3, 1) -> 入队 (4, 2), (5, 3)
+#   depth=2: 遇到 4 记录 (d2=2, p2=2)，遇到 5 记录 (d1=2, p1=3)
+#   判断：d1 == d2 (2 == 2) 且 p1 != p2 (3 != 2) -> 返回 true
+# 【复杂度分析】
+# 时间复杂度：O(n)，每个节点入队出队各一次。空间复杂度：O(n)。
+# ============================================================================
+
 # Definition for a binary tree node.
 # class TreeNode:
 #     def __init__(self, val=0, left=None, right=None):
@@ -6,6 +21,7 @@
 #         self.right = right
 class Solution:
     def isCousins(self, root: Optional[TreeNode], x: int, y: int) -> bool:
+        # 队列保存 (节点, 父节点)，按层进行 BFS
         q = deque([(root, None)])
         depth = 0
         p1 = p2 = None
@@ -13,6 +29,7 @@ class Solution:
         while q:
             for _ in range(len(q)):
                 node, parent = q.popleft()
+                # 命中 x 或 y 时记录父节点与当前深度
                 if node.val == x:
                     p1, d1 = parent, depth
                 elif node.val == y:
@@ -22,4 +39,5 @@ class Solution:
                 if node.right:
                     q.append((node.right, node))
             depth += 1
+        # 验证父节点不同且深度相等
         return p1 != p2 and d1 == d2

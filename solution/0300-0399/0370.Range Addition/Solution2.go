@@ -1,3 +1,22 @@
+// ============================================================================
+// 370. 区间加法 - 方法二：树状数组 + 差分思想
+//
+// 【算法思路】
+// 将差分思想与树状数组（Fenwick Tree）结合：维护原数组差分序列的树状数组（下标从 1 开始）。
+// 对区间 [l, r] 加上 c，等价于在树状数组中执行单点更新 update(l + 1, c) 和 update(r + 2, -c)（r + 2 越界时循环条件 x <= n 自动忽略）。
+// 全部更新完成后，位置 i 对应的原数组值即为差分数组的前缀和 query(i + 1)。
+// 此写法便于在后续扩展为「边修改、边单点查询」的在线问题。
+//
+// 【图示推演】
+// 示例 length = 5, updates = [[1, 3, 2], [2, 4, 3]]：
+//   [1,3,2] -> bit.update(2, +2), bit.update(5, -2)
+//   [2,4,3] -> bit.update(3, +3), bit.update(6, -3)（6 > 5 自动忽略）
+//   逐位查询 query(1..5)：[0, 2, 5, 5, 3]。
+//
+// 【复杂度分析】
+// 时间复杂度：O((k + n) log n)，每次更新和查询均为 O(log n)；空间复杂度：O(n)。
+// ============================================================================
+
 type BinaryIndexedTree struct {
 	n int
 	c []int
@@ -8,6 +27,7 @@ func NewBinaryIndexedTree(n int) *BinaryIndexedTree {
 }
 
 func (bit *BinaryIndexedTree) update(x, delta int) {
+	// 按 x += x & -x 更新树状数组父节点
 	for ; x <= bit.n; x += x & -x {
 		bit.c[x] += delta
 	}
@@ -15,6 +35,7 @@ func (bit *BinaryIndexedTree) update(x, delta int) {
 
 func (bit *BinaryIndexedTree) query(x int) int {
 	s := 0
+	// 按 x -= x & -x 累加差分前缀和
 	for ; x > 0; x -= x & -x {
 		s += bit.c[x]
 	}
@@ -25,6 +46,7 @@ func getModifiedArray(length int, updates [][]int) (ans []int) {
 	bit := NewBinaryIndexedTree(length)
 	for _, e := range updates {
 		l, r, c := e[0], e[1], e[2]
+		// 将区间加转化为两点差分更新，r+2 越界时 update 自动退出
 		bit.update(l+1, c)
 		bit.update(r+2, -c)
 	}

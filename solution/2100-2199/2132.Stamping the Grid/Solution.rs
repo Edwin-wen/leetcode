@@ -1,3 +1,17 @@
+// ============================================================================
+// 2132. 用邮票贴满网格图 - 方法一：二维前缀和 + 二维差分
+// 【算法思路】
+// 先构造二维前缀和数组 s，以便 O(1) 查询任意大小为 stampHeight x stampWidth 的子矩阵内是否存在被占据的格子（1）。
+// 枚举所有不越界的邮票左上角 (i, j)，若该区域内 1 的数量为 0，则贪心贴上一张邮票，并用二维差分数组 d 在 O(1) 内将该区域覆盖次数 +1；最后对 d 求二维前缀和还原每个格子的覆盖次数，若存在空格子覆盖次数为 0 则返回 false。
+// 【图示推演】
+// 以 5x4 网格 (首列全 1，其余全 0) 和 4x3 邮票为例：
+//   前缀和判定: (1,2)..(4,4) 和为 0 -> 差分标记覆盖区域 1
+//               (2,2)..(5,4) 和为 0 -> 差分标记覆盖区域 2
+//   还原差分矩阵: 所有 0 格子覆盖次数均 >= 1 -> 返回 true
+// 【复杂度分析】
+// 时间复杂度：O(m * n)，空间复杂度：O(m * n)，其中 m 和 n 分别为网格的行数和列数。
+// ============================================================================
+
 impl Solution {
     pub fn possible_to_stamp(grid: Vec<Vec<i32>>, stamp_height: i32, stamp_width: i32) -> bool {
         let n: usize = grid.len();
@@ -8,6 +22,7 @@ impl Solution {
         // Initialize the prefix vector
         for i in 0..n {
             for j in 0..m {
+                // 构建二维前缀和数组，用于 O(1) 查询子矩阵内占据格子数
                 prefix_vec[i + 1][j + 1] =
                     prefix_vec[i][j + 1] + prefix_vec[i + 1][j] - prefix_vec[i][j] + grid[i][j];
             }
@@ -32,6 +47,7 @@ impl Solution {
                         == 0
                     {
                         // Update the difference vector
+                        // 区域全为空格子时，在二维差分数组中对该矩形区域覆盖次数 +1
                         diff_vec[i][j] += 1;
                         diff_vec[x][y] += 1;
 
@@ -54,6 +70,7 @@ impl Solution {
                 // Otherwise, check if the region is empty, by calculating the prefix sum of difference vector
                 check_vec[i + 1][j + 1] =
                     check_vec[i][j + 1] + check_vec[i + 1][j] - check_vec[i][j] + diff_vec[i][j];
+                // 还原差分覆盖次数，若空格子未被覆盖则返回 false
                 if check_vec[i + 1][j + 1] == 0 {
                     return false;
                 }

@@ -1,3 +1,25 @@
+# ============================================================================
+# 935. 骑士拨号器 - 方法二：矩阵快速幂加速递推
+#
+# 【算法思路】
+# 方法一中的状态转移是常系数线性递推，可表示为行向量 T(n) = T(n - 1) * base，其中 base 为 10x10 的 0-1 邻接转移矩阵（base[j][i] = 1 当且仅当骑士可从 j 跳到 i）。
+# 因此 T(n) = T(1) * base^(n - 1)，其中初始状态行向量 T(1) = [1, 1, ..., 1]。
+# 利用矩阵快速幂在 O(log n) 次矩阵乘法内求出 base^(n - 1) 并与初始行向量相乘，最后对结果向量元素求和取模即可。
+#
+# 【图示推演】
+# 令初始行向量 res = [1,1,1,1,1,1,1,1,1,1]，求解 n = 4 即计算 res * base^3：
+#   指数 3 的二进制为 (11)_2：
+#   1. 最低位为 1 ──> res = res * base, factor = base^2
+#   2. 次低位为 1 ──> res = res * base^2 = T(1) * base^3, factor = base^4
+#   最终将 res[0] 的 10 个分量相加并对 10^9 + 7 取模即得答案。
+#
+# 【复杂度分析】
+# 时间复杂度：O(k^3 log n)，其中状态维度 k = 10 为常数，故为 O(log n)；空间复杂度：O(k^2) = O(1)。
+#
+# 【语言实现说明】
+# Python 版本使用 numpy 的 object 矩阵（dtype=「O」）支持高精度大整数矩阵快速幂，每步后整体取模。
+# ============================================================================
+
 import numpy as np
 
 base = [
@@ -16,13 +38,16 @@ base = [
 
 class Solution:
     def knightDialer(self, n: int) -> int:
+        # 构建支持任意精度大整数的转移矩阵 factor 与初始全 1 行向量 res
         factor = np.asmatrix(base, np.dtype("O"))
         res = np.asmatrix([[1] * 10], np.dtype("O"))
         n -= 1
         mod = 10**9 + 7
+        # 二进制快速幂迭代计算 res * factor^(n-1)
         while n:
             if n & 1:
                 res = res * factor % mod
             factor = factor * factor % mod
             n >>= 1
+        # 对最终行向量求和并取模
         return res.sum() % mod

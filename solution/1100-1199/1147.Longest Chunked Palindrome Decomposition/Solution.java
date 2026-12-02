@@ -1,9 +1,28 @@
+// clang-format off
+// ============================================================================
+// 1147. 段式回文 - 方法一：贪心 + 双指针
+// 【算法思路】
+// 为使段式回文的段数最多，贪心策略是从剩余字符串 [i..j] 的两端出发，寻找长度 k 最短且不重叠的相等前后缀（text[i..i+k-1] == text[j-k+1..j]）。
+// 一旦找到最短相等前后缀，立即切分并将答案加 2，同时收缩区间 i += k、j -= k；若找不到任何不重叠的相等前后缀，则剩余整段只能作为 1 段，答案加 1 并结束。
+// 【图示推演】
+// 示例：text = 「ghiabcdefhelloadamhelloabcdefghi」
+// 切出最短相等前后缀 「ghi」    -> ans=2, 剩余 「abcdefhelloadamhelloabcdef」
+// 切出最短相等前后缀 「abcdef」 -> ans=4, 剩余 「helloadamhello」
+// 切出最短相等前后缀 「hello」  -> ans=6, 剩余 「adam」
+// 「adam」 无法再切 -> 整体计 1 段 -> ans=7
+// 【复杂度分析】
+// 时间复杂度：O(n^2)，其中 n 为字符串长度，每次比较子串耗时 O(k)。
+// 空间复杂度：O(1)（不切片直接双指针比较时）或 O(n)（使用切片比较时）。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public int longestDecomposition(String text) {
         int ans = 0;
         for (int i = 0, j = text.length() - 1; i <= j;) {
             boolean ok = false;
             for (int k = 1; i + k - 1 < j - k + 1; ++k) {
+                // 贪心枚举最短长度 k，判断前后缀是否相等
                 if (check(text, i, j - k + 1, k)) {
                     ans += 2;
                     i += k;
@@ -12,6 +31,7 @@ class Solution {
                     break;
                 }
             }
+            // 未找到相等前后缀，剩余整段计为 1 段并退出
             if (!ok) {
                 ++ans;
                 break;
@@ -20,6 +40,7 @@ class Solution {
         return ans;
     }
 
+    // 逐字符比对两段子串是否一致
     private boolean check(String s, int i, int j, int k) {
         while (k-- > 0) {
             if (s.charAt(i++) != s.charAt(j++)) {

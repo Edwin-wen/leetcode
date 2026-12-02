@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 270. 最接近的二叉搜索树值 - 方法二：BST 定向迭代
+//
+// 【算法思路】
+// 沿二叉搜索树根到叶子的单条搜索路径天然是尾递归结构，可以直接改写为 while 循环迭代。
+// 从根节点出发，循环内更新与 target 差值更小（或差值相等且节点值更小）的候选 ans，并根据 target < root.val 决定向 root.left 或 root.right 移动，将空间复杂度降至 O(1)。
+//
+// 【图示推演】
+// 以 root = [4, 2, 5, 1, 3], target = 3.714286 为例：
+//   初始 ans=4, diff=+inf, root=4
+//   步 1 (root=4): |4-3.714|=0.286 -> ans=4, diff=0.286; 3.714 < 4 => root=2
+//   步 2 (root=2): |2-3.714|=1.714 -> 不更新; 3.714 >= 2 => root=3
+//   步 3 (root=3): |3-3.714|=0.714 -> 不更新; 3.714 >= 3 => root=null 退出 => 返回 4
+//
+// 【复杂度分析】
+// 时间复杂度：O(h)，仅沿一条从根向下的路径搜索，h 为树高。
+// 空间复杂度：O(1)，无需递归栈。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * struct TreeNode {
@@ -12,14 +33,17 @@
 class Solution {
 public:
     int closestValue(TreeNode* root, double target) {
+        // 以根节点值作为初始最优候选
         int ans = root->val;
         double diff = INT_MAX;
         while (root) {
             double nxt = abs(root->val - target);
+            // 迭代过程中实时更新最接近（并列取小）的节点值
             if (nxt < diff || (nxt == diff && root->val < ans)) {
                 diff = nxt;
                 ans = root->val;
             }
+            // 根据 target 大小向左右子树单向推进
             root = target < root->val ? root->left : root->right;
         }
         return ans;

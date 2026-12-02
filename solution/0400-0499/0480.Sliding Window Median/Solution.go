@@ -1,3 +1,22 @@
+// ============================================================================
+// 480. 滑动窗口中位数 - 方法一：双优先队列（对顶堆） + 延迟删除
+//
+// 【算法思路】
+// 使用对顶堆维护窗口元素：大根堆 small 存放较小的一半元素，小根堆 large 存放较大的一半元素，保持有效元素数量关系为 smallSize == largeSize 或 smallSize == largeSize + 1。
+// 由于标准堆不支持 O(log k) 删除任意滑出窗口的值，引入哈希表 delayed 记录各数值待删除的次数，同时记录两个堆的有效元素数 smallSize 和 largeSize。
+// 每当需要读取堆顶或堆间迁移元素后，调用 prune(pq) 持续弹出堆顶已在 delayed 中登记的过期元素；这样堆顶始终是有效元素，奇数窗口取 small 堆顶，偶数窗口取两堆顶均值。
+//
+// 【图示推演】
+// 以 nums = [1, 3, -1, -3, 5], k = 3 为例：
+// 初窗 [1, 3, -1]: small=[-1, 1](顶1), large=[3](顶3) -> 中位数 1
+// 滑入 -3, 滑出 1: 加 -3 入 small(size=3), 删 1(delayed[1]=1, smallSize=2, 1==顶弹出清理) -> rebalance 得 small=[-3,-1](顶-1), large=[3] -> 中位数 -1
+// 滑入 5, 滑出 3: 加 5 入 large, 删 3(delayed[3]=1, 3==large顶弹出) -> 顶为 -1 和 5 -> 中位数 -1。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n log k)，每个元素最多入堆、出堆各一次，均摊每次滑动 O(log k)。
+// 空间复杂度：O(n)（最坏情况下延迟删除元素尚未清理完时堆大小可达 O(n)，清理后有效规模为 O(k)）。
+// ============================================================================
+
 type MedianFinder struct {
 	small                hp
 	large                hp
@@ -28,6 +47,7 @@ func (this *MedianFinder) FindMedian() float64 {
 	return float64(-this.small.IntSlice[0]+this.large.IntSlice[0]) / 2
 }
 
+// 记录滑出窗口元素到 delayed，并扣减其所在堆的有效计数
 func (this *MedianFinder) removeNum(num int) {
 	this.delayed[num]++
 	if num <= -this.small.IntSlice[0] {
@@ -44,6 +64,7 @@ func (this *MedianFinder) removeNum(num int) {
 	this.rebalance()
 }
 
+// 清理堆顶过期元素（small 堆存负数以 Go 最小堆模拟最大堆）
 func (this *MedianFinder) prune(pq *hp) {
 	sign := 1
 	if pq == &this.small {
@@ -58,6 +79,7 @@ func (this *MedianFinder) prune(pq *hp) {
 	}
 }
 
+// 维持 smallSize 与 largeSize 平衡并在迁移后修剪新暴露的堆顶
 func (this *MedianFinder) rebalance() {
 	if this.smallSize > this.largeSize+1 {
 		heap.Push(&this.large, -heap.Pop(&this.small).(int))

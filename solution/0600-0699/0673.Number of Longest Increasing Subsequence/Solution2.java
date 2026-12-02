@@ -1,3 +1,26 @@
+// clang-format off
+// ============================================================================
+// 673. 最长递增子序列的个数 - 方法二：离散化 + 树状数组
+//
+// 【算法思路】
+// 方法一的瓶颈在于内层循环线性扫描所有满足 nums[j] < nums[i] 的前驱。可以将数组排序去重进行值域离散化（映射到 1..m），并用树状数组（Binary Indexed Tree）按值域下标维护前缀区间 [1, x] 内的「(最长递增子序列长度 v, 该长度的方案总数 cnt)」。
+// 顺次遍历原数组 nums 中的每个数 x：先二分查找其离散化排名 i，调用 tree.query(i - 1) 在 O(log n) 时间内汇总所有严格小于 x 的历史元素所构成的最佳长度 v 与方案数 cnt。
+// 随后以新长度 v + 1 和方案数 max(cnt, 1)（若无更小前驱则自身单独成长度为 1、方案数 1 的序列）更新树状数组位置 i。全部处理完成后，查询 tree.query(m) 即可得到全局最长序列的总条数。
+//
+// 【图示推演】
+// 示例：nums = [1, 3, 5, 4, 7]，离散化 arr = [1, 3, 4, 5, 7] (m = 5)
+// x=1(i=1): query(0)=(0,0) -> update(1, 1, 1)
+// x=3(i=2): query(1)=(1,1) -> update(2, 2, 1)
+// x=5(i=4): query(3)=(2,1) -> update(4, 3, 1)
+// x=4(i=3): query(2)=(2,1) -> update(3, 3, 1)
+// x=7(i=5): query(4)=(3,2) -> update(5, 4, 2) -> tree.query(5) 返回 (4, 2)，答案为 2
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log n)，排序去重与 n 次二分、树状数组查询/更新均耗时 O(log n)。
+// - 空间复杂度：O(n)，离散化数组与树状数组均占用线性空间。
+// ============================================================================
+// clang-format on
+
 class BinaryIndexedTree {
     private int n;
     private int[] c;
@@ -9,6 +32,7 @@ class BinaryIndexedTree {
         d = new int[n + 1];
     }
 
+    // 树状数组向上更新：更大长度覆盖，同长度则累加计数
     public void update(int x, int v, int cnt) {
         while (x <= n) {
             if (c[x] < v) {
@@ -21,6 +45,7 @@ class BinaryIndexedTree {
         }
     }
 
+    // 树状数组向下查询前缀区间的最长长度和总方案数
     public int[] query(int x) {
         int v = 0, cnt = 0;
         while (x > 0) {
@@ -38,11 +63,13 @@ class BinaryIndexedTree {
 
 public class Solution {
     public int findNumberOfLIS(int[] nums) {
+        // 利用流操作对数值进行去重排序完成离散化
         int[] arr = Arrays.stream(nums).distinct().sorted().toArray();
         int m = arr.length;
         BinaryIndexedTree tree = new BinaryIndexedTree(m);
         for (int x : nums) {
             int i = Arrays.binarySearch(arr, x) + 1;
+            // 查询严格小于 x 的前缀最优解，随后以 v+1 和 max(cnt, 1) 更新
             int[] t = tree.query(i - 1);
             int v = t[0];
             int cnt = t[1];

@@ -1,3 +1,22 @@
+// ============================================================================
+// 83. 删除排序链表中的重复元素：一次遍历
+//
+// 【算法思路】
+// 由于链表已按升序排列，重复元素必然相邻出现，且本题每个数值需保留第一次出现的节点，因此头节点必定保留，无需虚拟头节点。
+// 维护游标 cur 从 head 出发遍历链表：若 cur 与 cur.next 的值相等，说明 cur.next 是重复节点，令 cur.next 指向 cur.next.next 将其摘除；否则说明 cur 之后进入新的数值，将 cur 前移一位。
+//
+// 【图示推演】
+// 示例：head = [1, 1, 2, 3, 3]
+// 1) cur=1: cur.val(1) == cur.next.val(1) -> 删除第二个1 -> 1 -> 2 -> 3 -> 3
+// 2) cur=1: cur.val(1) != cur.next.val(2) -> cur 前移至 2
+// 3) cur=2: cur.val(2) != cur.next.val(3) -> cur 前移至 3
+// 4) cur=3: cur.val(3) == cur.next.val(3) -> 删除第二个3 -> 1 -> 2 -> 3
+// 5) cur.next 为空，遍历结束，返回 [1, 2, 3]
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点仅被检查一次；空间复杂度：O(1)。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * function ListNode(val) {
@@ -11,10 +30,13 @@
  */
 var deleteDuplicates = function (head) {
     let cur = head;
+    // 当 cur 与 cur.next 均非空时比较两者节点值
     while (cur && cur.next) {
         if (cur.next.val === cur.val) {
+            // 若重复则令 cur.next 指向下下个节点以移除重复项
             cur.next = cur.next.next;
         } else {
+            // 若不重复则将 cur 向后移动一步
             cur = cur.next;
         }
     }

@@ -1,19 +1,39 @@
+// ============================================================================
+// 2398. 预算内的最多机器人数目 - 方法一：双指针 + 单调队列
+// 【算法思路】
+// 连续子数组 [l, r] 的总开销为 max(chargeTimes[l..r]) + (r - l + 1) * sum(runningCosts[l..r])，该开销随区间扩张单调不减，因此可用滑动窗口维护最长合法区间。
+// 右指针 r 向右扩张时，累加运行开销 s，并用单调递减双端队列 q 维护窗口内 chargeTimes 的最大值下标；若总开销超过 budget，则不断弹出过期队头并右移左指针 l，每步更新最大窗口长度。
+// 【图示推演】
+// 以 chargeTimes = [3, 6, 1, 3, 4], runningCosts = [2, 1, 3, 4, 5], budget = 25 为例：
+//   r=0: 窗口[0,0], max=3, s=2, 开销=3+1*2=5 <= 25   -> ans=1
+//   r=1: 窗口[0,1], max=6, s=3, 开销=6+2*3=12 <= 25  -> ans=2
+//   r=2: 窗口[0,2], max=6, s=6, 开销=6+3*6=24 <= 25  -> ans=3
+//   r=3: 窗口[0,3], max=6, s=10, 开销=46 > 25 -> 收缩 l 至 2，窗口[2,3] 开销=3+2*7=17 <= 25
+//   r=4: 窗口[2,4], 开销超预算 -> 收缩至 [3,4]，最终 ans = 3
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个下标至多入队和出队各一次，左右指针均单调右移。
+// 空间复杂度：O(n)，单调队列最多存储 n 个下标。
+// ============================================================================
+
 function maximumRobots(chargeTimes: number[], runningCosts: number[], budget: number): number {
     const q = new Deque<number>();
     const n = chargeTimes.length;
     let [ans, s] = [0, 0];
     for (let l = 0, r = 0; r < n; ++r) {
         s += runningCosts[r];
+        // 维护单调递减双端队列，队头始终为窗口内最大充电时间下标
         while (!q.isEmpty() && chargeTimes[q.backValue()!] <= chargeTimes[r]) {
             q.popBack();
         }
         q.pushBack(r);
+        // 窗口总开销超过预算时收缩左端点并同步弹出过期队头
         while (!q.isEmpty() && (r - l + 1) * s + chargeTimes[q.frontValue()!] > budget) {
             if (q.frontValue() === l) {
                 q.popFront();
             }
             s -= runningCosts[l++];
         }
+        // 更新预算内可连续运行的最多机器人数
         ans = Math.max(ans, r - l + 1);
     }
     return ans;

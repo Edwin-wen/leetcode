@@ -1,3 +1,21 @@
+# ============================================================================
+# 94. 二叉树的中序遍历 - 方法三：Morris 实现中序遍历
+#
+# 【算法思路】
+# Morris 遍历利用二叉树中大量空闲的右指针（具体为当前节点左子树中最右节点 prev 的 right 指针）来记录回溯路径，从而在不使用栈的情况下实现 O(1) 额外空间中序遍历。
+# 若 root 无左孩子，直接记录 root.val 并右移；若 root 有左孩子，先找到左子树的最右节点 prev：若 prev.right 为空，说明第一次来到 root，令 prev.right = root 建立临时线索后左移；若 prev.right == root，说明左子树已遍历完毕回到 root，记录 root.val、断开临时线索 prev.right = null 并转向 root.right。
+#
+# 【图示推演】
+# 示例：root = [1, 2, 3]（1 的左子为 2，右子为 3）
+# 1) root=1 有左子 2，找左子树最右节点 prev=2，建线索 2.right = 1，root 移至 2
+# 2) root=2 无左子 -> 记录 [2]，沿线索回到 2.right = 1
+# 3) root=1 再找 prev=2，发现 prev.right == 1 -> 记录 [2, 1]，拆线索 2.right = null，root 移至 3
+# 4) root=3 无左子 -> 记录 [2, 1, 3]，结束
+#
+# 【复杂度分析】
+# 时间复杂度：O(n)，每条边最多被向下和寻前驱各走过有限次；空间复杂度：O(1)，仅使用指针变量。
+# ============================================================================
+
 # Definition for a binary tree node.
 # class TreeNode:
 #     def __init__(self, val=0, left=None, right=None):
@@ -8,18 +26,22 @@ class Solution:
     def inorderTraversal(self, root: Optional[TreeNode]) -> list[int]:
         ans = []
         while root:
+            # 无左孩子时直接输出当前节点并转向右孩子
             if root.left is None:
                 ans.append(root.val)
                 root = root.right
             else:
                 prev = root.left
+                # 查找左子树中的最右节点 prev
                 while prev.right and prev.right != root:
                     prev = prev.right
                 if prev.right is None:
+                    # 前驱右指针为空，建立回指 root 的线索后访问左子树
                     prev.right = root
                     root = root.left
                 else:
                     ans.append(root.val)
+                    # 前驱已指向 root，说明左子树刚遍历完，记录值、拆线索并转向右子树
                     prev.right = None
                     root = root.right
         return ans

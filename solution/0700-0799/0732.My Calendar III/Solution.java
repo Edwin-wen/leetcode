@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 732. 我的日程安排表 III - 方法一：动态开点线段树
+//
+// 【算法思路】
+// 由于时间坐标范围达到 [0, 10^9]，使用动态开点线段树在 [1, 10^9 + 1] 上维护区间最大覆盖次数 v 与懒标记 add。
+// 每次调用 book(start, end) 都会接受该预订，把半开区间 [start, end) 映射为闭区间 [start + 1, end] 并执行区间加 1。
+// 修改完成后直接查询整棵线段树根节点覆盖范围 [1, 10^9 + 1] 的最大值，即为当前全局最大 k 次预订。
+//
+// 【图示推演】
+// 根节点 [1, 1e9+1] (v=0)
+// 1. book(10, 20) -> [11, 20] += 1 -> 全局 max = 1
+// 2. book(50, 60) -> [51, 60] += 1 -> 全局 max = 1
+// 3. book(10, 40) -> [11, 40] += 1 -> [11, 20] 升至 2 -> 全局 max = 2
+// 4. book(5, 15)  -> [6, 15]  += 1 -> [11, 15] 升至 3 -> 全局 max = 3
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log U)，空间复杂度 O(n log U)，其中 n 为调用次数，U = 10^9。
+// ============================================================================
+// clang-format on
+
 class Node {
     Node left;
     Node right;
@@ -27,6 +48,7 @@ class SegmentTree {
         if (l > r) {
             return;
         }
+        // 当前节点被目标区间完全覆盖，直接更新区间极值与懒标记
         if (node.l >= l && node.r <= r) {
             node.v += v;
             node.add += v;
@@ -68,6 +90,7 @@ class SegmentTree {
         node.v = Math.max(node.left.v, node.right.v);
     }
 
+    // 动态开辟尚未创建的左右儿子节点并下推懒加标记
     public void pushdown(Node node) {
         if (node.left == null) {
             node.left = new Node(node.l, node.mid);
@@ -93,6 +116,7 @@ class MyCalendarThree {
     }
 
     public int book(int start, int end) {
+        // 为 [start + 1, end] 区间计数加 1，随即查询全局最大重叠次数
         tree.modify(start + 1, end, 1);
         return tree.query(1, (int) 1e9 + 1);
     }

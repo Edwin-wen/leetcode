@@ -1,6 +1,25 @@
+// ============================================================================
+// 733. 图像渲染 - 方法一：深度优先搜索 (DFS)
+//
+// 【算法思路】
+// 记录起点像素的原始颜色 oc = image[sr][sc]。若 oc == color，说明无需任何修改，直接返回原图即可（也避免了无限递归）。
+// 否则从 (sr, sc) 开始 DFS：先把当前格改为新颜色 color（兼作已访问标记，防止重复访问），再枚举上下左右四个方向。
+// 若相邻坐标未越界且像素值仍等于原始颜色 oc，则递归渲染该相邻像素。
+//
+// 【图示推演】
+// image = [[1,1,1],[1,1,0],[1,0,1]], sr=1, sc=1, color=2 (oc=1)
+// DFS(1,1) -> 染 2, 扩向 (0,1),(2,1)[0跳过],(1,0),(1,2)[0跳过]
+// DFS(0,1) -> 染 2 -> DFS(0,0) -> 染 2 -> DFS(1,0) -> 染 2 -> DFS(2,0) -> 染 2; DFS(0,2) -> 染 2
+// 结果: [[2,2,2],[2,2,0],[2,0,1]] (右下角 (2,2) 不连通，保持 1)
+//
+// 【复杂度分析】
+// 时间复杂度 O(mn)，空间复杂度 O(mn)（递归调用栈深度），其中 m、n 为图像行数和列数。
+// ============================================================================
+
 function floodFill(image: number[][], sr: number, sc: number, color: number): number[][] {
     const [m, n] = [image.length, image[0].length];
     const oc = image[sr][sc];
+    // 原色与目标色相同则直接返回，避免无意义且会死循环的递归
     if (oc === color) {
         return image;
     }
@@ -8,9 +27,11 @@ function floodFill(image: number[][], sr: number, sc: number, color: number): nu
     const dirs = [-1, 0, 1, 0, -1];
 
     const dfs = (i: number, j: number): void => {
+        // 染色当前像素作为已遍历标记
         image[i][j] = color;
         for (let k = 0; k < 4; k++) {
             const [x, y] = [i + dirs[k], j + dirs[k + 1]];
+            // 对越界外排查且同为原色 oc 的相邻像素递归着色
             if (x >= 0 && x < m && y >= 0 && y < n && image[x][y] === oc) {
                 dfs(x, y);
             }

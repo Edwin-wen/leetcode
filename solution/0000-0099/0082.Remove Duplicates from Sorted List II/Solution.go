@@ -1,3 +1,24 @@
+// ============================================================================
+// 82. 删除排序链表中的重复元素 II：一次遍历
+//
+// 【算法思路】
+// 已排序链表中相同值的节点必然连续成段。由于头节点本身也可能因重复而被整体删除，引入虚拟头节点 dummy 指向 head，令 pre 始终指向「已确认保留链表的最后一个节点」。
+// 使用指针 cur 从 head 出发，每次将 cur 滑动到当前值段的最后一个节点：若 pre.next == cur，说明该值段仅有 1 个节点，将 pre 前移到 cur；否则该值段至少有 2 个节点，直接令 pre.next = cur.next 整段跳过。
+//
+// 【图示推演】
+// 示例：head = [1, 2, 3, 3, 4, 4, 5]
+// dummy -> 1 -> 2 -> 3 -> 3 -> 4 -> 4 -> 5
+// pre=dummy, cur=1: cur 无后续同值, pre.next==cur -> pre=1, cur=2
+// pre=1, cur=2:     cur 无后续同值, pre.next==cur -> pre=2, cur=3
+// pre=2, cur=3:     滑至第2个3, pre.next!=cur -> pre.next 指向4, cur=4
+// pre=2, cur=4:     滑至第2个4, pre.next!=cur -> pre.next 指向5, cur=5
+// pre=2, cur=5:     cur 无后续同值, pre.next==cur -> pre=5, cur=null
+// 结果：dummy.next = [1, 2, 5]
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点至多被 cur 访问一次；空间复杂度：O(1)。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * type ListNode struct {
@@ -6,15 +27,19 @@
  * }
  */
 func deleteDuplicates(head *ListNode) *ListNode {
+	// 创建哨兵节点 dummy 指向 head，pre 指向已确认保留部分的尾部
 	dummy := &ListNode{Next: head}
 	pre, cur := dummy, head
 	for cur != nil {
+		// 不断推进 cur 直到其后继值不再相等，定位重复段末尾
 		for cur.Next != nil && cur.Next.Val == cur.Val {
 			cur = cur.Next
 		}
+		// 若 pre.Next 仍是 cur，说明该值只出现 1 次，保留之
 		if pre.Next == cur {
 			pre = cur
 		} else {
+			// 否则说明有重复，跳过从 pre.Next 到 cur 的整段节点
 			pre.Next = cur.Next
 		}
 		cur = cur.Next

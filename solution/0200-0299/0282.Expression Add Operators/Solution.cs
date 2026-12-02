@@ -1,3 +1,24 @@
+// ============================================================================
+// 282. 给表达式添加运算符 - 方法二：记忆化区间分治（按运算符优先级分层）
+//
+// 【算法思路】
+// 按运算符优先级将区间 [left, right] 的表达式构造分为 3 个层级：level=0 处理低优先级 +╱-，level=1 处理高优先级 *，level=2 将区间整体解析为无前导零的整数。
+// 对于 level < 2，一方面枚举分割点 i 将左半部分按同级（保持左结合性）递归、右半部分按 level+1 递归并组合运算；另一方面将 [left, right] 直接整体下放给 level+1，表示当前层不插入运算符。
+// 利用三维记忆化数组 results[left, right, level] 缓存子区间的所有合法表达式节点，最终在 [0, n-1, 0] 中筛选 Value == target 的表达式输出。
+//
+// 【图示推演】
+// 示例：num = 「232」, target = 8
+// Search(0, 2, level=0):
+//   分割 i=2: 左 Search(0,1,0) 含 「2*3」(值6), 右 Search(2,2,1) 含 「2」(值2)
+//     组合 '+' -> 「2*3+2」 = 8 (命中 target)
+//   分割 i=1: 左 Search(0,0,0) 含 「2」(值2), 右 Search(1,2,1) 含 「3*2」(值6)
+//     组合 '+' -> 「2+3*2」 = 8 (命中 target)
+//
+// 【复杂度分析】
+// - 时间复杂度：受限于所有合法表达式的总数，最坏情况下为指数级 O(4^n)。
+// - 空间复杂度：记忆化表需保存每个子区间生成的所有表达式树节点，最坏为指数级。
+// ============================================================================
+
 public class Expression {
     public long Value;
 
@@ -22,6 +43,7 @@ public class Solution {
         var results = new List<string>();
         if (string.IsNullOrEmpty(num)) return results;
         this.num = num;
+        // 三维记忆化表 results[left, right, level] 缓存各优先级层级的表达式
         this.results = new List<Expression>[num.Length, num.Length, 3];
         foreach (var ex in Search(0, num.Length - 1, 0)) {
             if (ex.Value == target) {
@@ -35,11 +57,13 @@ public class Solution {
     private List<Expression>[,,] results;
 
     private List<Expression> Search(int left, int right, int level) {
+        // 若当前子区间与优先级层级已计算过，直接复用缓存结果
         if (results[left, right, level] != null) {
             return results[left, right, level];
         }
         var result = new List<Expression>();
         if (level < 2) {
+            // 枚举分割点 i：左侧保持同级以维持左结合性，右侧进入更高优先级 level + 1
             for (var i = left + 1; i <= right; ++i) {
                 List<Expression> leftResult, rightResult;
                 leftResult = Search(left, i - 1, level);
@@ -47,6 +71,7 @@ public class Solution {
                 foreach (var l in leftResult) {
                     foreach (var r in rightResult) {
                         var newObjects = new List<Tuple<char, long>>();
+                        // level=0 组合加减运算，level=1 组合乘法运算
                         if (level == 0) {
                             newObjects.Add(Tuple.Create('+', l.Value + r.Value));
                             newObjects.Add(Tuple.Create('-', l.Value - r.Value));
@@ -67,6 +92,7 @@ public class Solution {
             }
         }
         else {
+            // level=2 解析纯数字操作数，长度大于 1 且首字符为 '0' 时禁止前导零
             if (left == right || num[left] != '0') {
                 long x = 0;
                 for (var i = left; i <= right; ++i) {
@@ -77,6 +103,7 @@ public class Solution {
                 });
             }
         }
+        // 当前层也可不插入运算符，直接继承更高优先级层级的表达式
         if (level < 2) {
             result.AddRange(Search(left, right, level + 1));
         }

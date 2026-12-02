@@ -1,3 +1,25 @@
+// clang-format off
+// ============================================================================
+// 2106. 摘水果 - 方法一：滑动窗口（双指针）
+//
+// 【算法思路】
+// 1. 最优路线覆盖的位置必为一个连续区间 [l, r]（最多折返一次）。从 startPos 出发覆盖闭区间 [l, r] 所需的最小步数可统一写为：(r - l) + min(|startPos - l|, |startPos - r|)。
+// 2. 固定右端点 r 时，将左端点 l 向右移动，所需最小步数单调非增，满足滑动窗口单调性。
+// 3. 右指针 j 不断扩大窗口并累加水果数 s；当窗口 [fruits[i][0], fruits[j][0]] 所需最小步数超过 k 时，右移左指针 i 并减去 fruits[i][1]；每次窗口合法后更新答案最大值。
+//
+// 【图示推演】
+// fruits = [[2,8], [6,3], [8,6]], startPos = 5, k = 4
+//   j=0 (pos=2): 步数=(2-2)+min(3,3)=3 <= 4, s=8, ans=8
+//   j=1 (pos=6): [2,6] 步数=4+min(3,1)=5 > 4 -> 移出 i=0 (s=3)
+//                [6,6] 步数=0+1=1 <= 4, ans=8
+//   j=2 (pos=8): [6,8] 步数=2+min(1,3)=3 <= 4, s=9 -> ans=9
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，左右指针各最多遍历数组一次。
+// 空间复杂度：O(1)，仅使用常数额外变量。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     int maxTotalFruits(vector<vector<int>>& fruits, int startPos, int k) {
@@ -5,9 +27,11 @@ public:
         for (int i = 0, j = 0; j < fruits.size(); ++j) {
             int pj = fruits[j][0], fj = fruits[j][1];
             s += fj;
+            // 若覆盖当前窗口 [l, r] 的最小步数超过 k，则收缩左端点 i
             while (i <= j && pj - fruits[i][0] + min(abs(startPos - fruits[i][0]), abs(startPos - pj)) > k) {
                 s -= fruits[i++][1];
             }
+            // 更新合法窗口内的最大水果总数
             ans = max(ans, s);
         }
         return ans;

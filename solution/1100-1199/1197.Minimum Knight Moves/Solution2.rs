@@ -1,3 +1,16 @@
+// ============================================================================
+// 1197. 进击的骑士 - 方法二：双向 BFS
+// 【算法思路】
+// 1. 维护从起点 (0, 0) 与终点 (x, y) 同时出发的两个队列 q1、q2，以及对应的已访问步数映射 m1、m2。
+// 2. 每次优先扩展节点数较少的一侧队列一整层，若扩展出的新坐标已存在于另一侧的映射中，则两侧相遇，返回两段步数之和。
+// 【图示推演】
+// 起点 (0,0) -> q1, 终点 (5,5) -> q2
+// 两侧交替扩展更小队列，各自记录到起点/终点的步数 m1、m2
+// 当某步扩展到交点 p 使 p 同时属于 m1 与 m2 时，最短步数 = step + 1 + m2[p] = 4
+// 【复杂度分析】
+// 时间复杂度：O((|x| + |y|)^2)，实际扩展节点数远少于单向 BFS；空间复杂度：O((|x| + |y|)^2)。
+// ============================================================================
+
 use std::collections::HashMap;
 use std::collections::VecDeque;
 
@@ -35,6 +48,7 @@ impl Solution {
         q_from.push_back((x, y));
 
         while !q_to.is_empty() && !q_from.is_empty() {
+            // 每次优先扩展长度更短的一侧队列
             let step = if q_to.len() < q_from.len() {
                 Self::extend(&mut map_to, &mut map_from, &mut q_to)
             } else {
@@ -65,11 +79,13 @@ impl Solution {
                 let x = i + dx;
                 let y = j + dy;
                 // Check if this node has been visited
+                // 跳过当前方向已经访问过的节点
                 if map_to.contains_key(&(601 * x + y)) {
                     // Just ignore this node
                     continue;
                 }
                 // Check if this node has been visited by the other side
+                // 若另一方向已访问过该节点，返回两端步数之和
                 if map_from.contains_key(&(601 * x + y)) {
                     // We found the node
                     return (cur_step + 1 + map_from.get(&(601 * x + y)).unwrap().clone());

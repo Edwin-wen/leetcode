@@ -1,6 +1,26 @@
+// ============================================================================
+// 2087. 网格图中机器人回家的最小代价 - 方法一：贪心
+//
+// 【算法思路】
+// 1. 每进入某一行 r 需支付 rowCosts[r]，每进入某一列 c 需支付 colCosts[c]，与经过顺序无关。由于代价均为非负数，任何绕路或折返只会增加额外开销。
+// 2. 设起点为 (x0, y0)，家为 (x1, y1)：若 x0 < x1 则向下经过行 [x0 + 1, x1]，若 x0 > x1 则向上经过行 [x1, x0 - 1]；列方向同理，分别累加对应行、列代价即可。
+//
+// 【图示推演】
+// startPos = (1, 0), homePos = (2, 3)
+// rowCosts = [5, 4, 3], colCosts = [8, 2, 6, 7]
+//   行移动: 1 -> 2, 经过行 [2], dx = rowCosts[2] = 3
+//   列移动: 0 -> 3, 经过列 [1, 2, 3], dy = 2 + 6 + 7 = 15
+//   最小总代价 = dx + dy = 3 + 15 = 18
+//
+// 【复杂度分析】
+// 时间复杂度：O(m + n)，其中 m、n 分别为行数和列数。
+// 空间复杂度：O(1)，仅使用常数额外空间。
+// ============================================================================
+
 func minCost(startPos []int, homePos []int, rowCosts []int, colCosts []int) int {
 	x0, y0 := startPos[0], startPos[1]
 	x1, y1 := homePos[0], homePos[1]
+	// 计算闭区间 [i, j] 内所有行或列的代价之和
 	calc := func(nums []int, i int, j int) int {
 		res := 0
 		for k := i; k <= j; k++ {
@@ -9,12 +29,14 @@ func minCost(startPos []int, homePos []int, rowCosts []int, colCosts []int) int 
 		return res
 	}
 	dx := 0
+	// 按行方向累加必须经过的行代价（不含起点所在行）
 	if x0 < x1 {
 		dx = calc(rowCosts, x0+1, x1)
 	} else {
 		dx = calc(rowCosts, x1, x0-1)
 	}
 	dy := 0
+	// 按列方向累加必须经过的列代价（不含起点所在列）
 	if y0 < y1 {
 		dy = calc(colCosts, y0+1, y1)
 	} else {

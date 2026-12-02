@@ -1,3 +1,27 @@
+# ============================================================================
+# 701. 二叉搜索树中的插入操作 - 方法一：递归
+#
+# 【算法思路】
+# 新插入的值 val 保证与 BST 中原有任意节点值都不相同，因此必定可以沿着比较路径一路向下直到某个空指针位置并挂载为新的叶子节点，无需对已有结构做旋转。
+# 递归过程 insertIntoBST(root, val)：
+# 1) 若当前节点 root 为空，说明找到了合法的空插槽，新建值为 val 的节点并返回；
+# 2) 若 root.val > val，将 val 递归插入左子树并把返回的新左子树根赋给 root.left；
+# 3) 否则（root.val < val），递归插入右子树并更新 root.right；最后返回 root。
+#
+# 【图示推演】
+# 示例：root = [4, 2, 7, 1, 3], val = 5
+#       4
+#      ╱ ╲
+#     2   7
+# 1) 4 < 5 -> 进入右子树 7
+# 2) 7 > 5 -> 进入左子树 null
+# 3) 遇 null -> 返回新节点 5 挂在 7 的左孩子处 -> 树变为 [4, 2, 7, 1, 3, 5]
+#
+# 【复杂度分析】
+# - 时间复杂度：O(h)，其中 h 为树高，最坏树退化成链时为 O(n)。
+# - 空间复杂度：O(h)，递归栈深度不超过树高，最坏为 O(n)。
+# ============================================================================
+
 # Definition for a binary tree node.
 # class TreeNode:
 #     def __init__(self, val=0, left=None, right=None):
@@ -6,8 +30,10 @@
 #         self.right = right
 class Solution:
     def insertIntoBST(self, root: Optional[TreeNode], val: int) -> Optional[TreeNode]:
+        # 当前为空位时创建并返回新的 TreeNode
         if root is None:
             return TreeNode(val)
+        # 按 BST 大小关系递归插入左子树或右子树并接回原节点
         if root.val > val:
             root.left = self.insertIntoBST(root.left, val)
         else:

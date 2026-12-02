@@ -1,7 +1,27 @@
+// clang-format off
+// ============================================================================
+// 493. 翻转对 - 方法三：离散化 + 线段树
+//
+// 【算法思路】
+// 先将所有 nums[i] 与 2 * nums[i] 共同去重排序完成离散化映射，随后建立维护值域频次和的动态区间线段树。
+// 倒序遍历 nums：对每个 nums[i]，查询线段树区间 [1, rank(nums[i]) - 1] 的元素总数累加到答案，再将 rank(2 * nums[i]) 位置频次加一并向上 pushup。
+//
+// 【图示推演】
+// 离散化值域 [1..M] 对应线段树根节点区间：
+// 倒序到位置 i 时，树内恰好存有所有 j > i 的 2 * nums[j] 频次
+// query(1, 1, rank(nums[i]) - 1) -> 统计所有 2 * nums[j] < nums[i] 的计数
+// modify(1, rank(2 * nums[i]), +1) -> 计入当前位置供更左侧元素查询
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)，空间复杂度 O(n)。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public int reversePairs(int[] nums) {
         TreeSet<Long> ts = new TreeSet<>();
         for (int num : nums) {
+            // 将所有 num 与 2 * num 放入 TreeSet 完成有序离散化
             ts.add((long) num);
             ts.add((long) num * 2);
         }
@@ -14,7 +34,9 @@ class Solution {
         int ans = 0;
         for (int i = nums.length - 1; i >= 0; --i) {
             int x = m.get((long) nums[i]);
+            // 在值域线段树中查询比当前数小的区间频次总和
             ans += tree.query(1, 1, x - 1);
+            // 单点更新 2 * nums[i] 的出现次数
             tree.modify(1, m.get((long) nums[i] * 2), 1);
         }
         return ans;

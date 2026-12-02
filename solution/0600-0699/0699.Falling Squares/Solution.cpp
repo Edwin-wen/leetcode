@@ -1,3 +1,28 @@
+// clang-format off
+// ============================================================================
+// 699. 掉落的方块 - 方法一：动态开点线段树（区间覆盖 + 区间最大值）
+//
+// 【算法思路】
+// 方块 [l, w] 占据水平闭区间 [l, l + w - 1]（注意右端点减 1：题目规定仅擦过侧边不算着陆，因此 [1, 2] 与 [3, 4] 相邻但不重叠）。
+// 由于坐标范围可达 10^8 + 10^6（约 10^9），无法直接建立静态线段树数组，因此采用「动态开点线段树 + 懒标记」维护区间最大高度。
+// 每当方块 [l, w] 下落时：
+// 1) 查询区间 [l, r]（r = l + w - 1）内的当前最高高度，加上自身边长 w 得到该方块落稳后的顶面高度 h；
+// 2) 用 h 更新全局最大高度 mx 并记入答案；
+// 3) 将区间 [l, r] 整体区间赋值为 h（通过懒标记 add 延迟下传）。
+//
+// 【图示推演】
+// 示例：positions = [[1, 2], [2, 3], [6, 1]]
+// 1) 方块 [1, 2] -> 闭区间 [1, 2]：查询 [1, 2]=0 -> h=2 -> 更新 [1, 2]=2, mx=2
+// 2) 方块 [2, 3] -> 闭区间 [2, 4]：查询 [2, 4]=2 -> h=2+3=5 -> 更新 [2, 4]=5, mx=5
+// 3) 方块 [6, 1] -> 闭区间 [6, 6]：查询 [6, 6]=0 -> h=1 -> 更新 [6, 6]=1, mx=5
+// 结果返回：[2, 5, 5]
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n log C)，其中 n 为方块数量，C = 10^9 为值域上界，每次查询与覆盖各需 O(log C) 时间。
+// - 空间复杂度：O(n log C)，每次操作至多动态创建 O(log C) 个线段树节点。
+// ============================================================================
+// clang-format on
+
 class Node {
 public:
     Node* left;
@@ -32,11 +57,13 @@ public:
 
     void modify(int l, int r, int v, Node* node) {
         if (l > r) return;
+        // 当前节点区间完全被修改区间覆盖时，更新最大值并打上覆盖懒标记
         if (node->l >= l && node->r <= r) {
             node->v = v;
             node->add = v;
             return;
         }
+        // 先下传懒标记并按需创建左右子节点，再递归更新与向上汇总
         pushdown(node);
         if (l <= node->mid) modify(l, r, v, node->left);
         if (r > node->mid) modify(l, r, v, node->right);
@@ -49,6 +76,7 @@ public:
 
     int query(int l, int r, Node* node) {
         if (l > r) return 0;
+        // 当前节点完全落在查询区间内，直接返回其区间最高高度
         if (node->l >= l && node->r <= r) return node->v;
         pushdown(node);
         int v = 0;
@@ -64,6 +92,7 @@ public:
     void pushdown(Node* node) {
         if (!node->left) node->left = new Node(node->l, node->mid);
         if (!node->right) node->right = new Node(node->mid + 1, node->r);
+        // 将父节点的区间赋值懒标记下传给左右子节点并清空自身标记
         if (node->add) {
             Node* left = node->left;
             Node* right = node->right;
@@ -83,6 +112,7 @@ public:
         SegmentTree* tree = new SegmentTree();
         int mx = 0;
         for (auto& p : positions) {
+            // 转为闭区间 [l, l+w-1]，避免仅在侧边相切时误判重叠着陆
             int l = p[0], w = p[1], r = l + w - 1;
             int h = tree->query(l, r) + w;
             mx = max(mx, h);

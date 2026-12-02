@@ -1,3 +1,26 @@
+// ============================================================================
+// 307. 区域和检索 - 数组可修改 - 方法二：线段树
+//
+// 【算法思路】
+// 线段树将闭区间 [1, n] 按中点 mid = (l + r) >> 1 递归二分构建二叉树（以堆式数组下标 u 的 2u 和 2u+1 表示左右儿子，开辟 4n 空间）：
+// - 叶子节点 (l == r) 存储原数组对应元素 nums[l - 1]；
+// - 内部节点通过 pushup 维护左右子节点区间和之和。
+// 单点修改 modify(u, x, v) 沿着根到叶子的单一路径修改节点值并在回溯时 pushup；区间查询 query(u, l, r) 若当前节点区间完全被 [l, r] 覆盖则直接返回节点和，否则按中点裂解向左右子树递归求和。
+//
+// 【图示推演】
+// 示例：nums = [1, 3, 5] (区间 [1, 3])
+//         u=1 [1,3]: v=9
+//          ╱          ╲
+//    u=2 [1,2]: v=4   u=3 [3,3]: v=5
+//     ╱       ╲
+//  u=4 [1,1]:1 u=5 [2,2]:3
+// update(1, 2) 改 u=5 为 2 -> 回溯更新 u=2 为 3 -> u=1 为 8
+//
+// 【复杂度分析】
+// - 时间复杂度：建树 O(n)，单次 update 与 sumRange 均为 O(log n)。
+// - 空间复杂度：O(n)，线段树节点数组大小为 4n。
+// ============================================================================
+
 public class Node {
     public int l;
     public int r;
@@ -21,6 +44,7 @@ public class SegmentTree {
     public void Build(int u, int l, int r) {
         tr[u].l = l;
         tr[u].r = r;
+        // 叶子节点保存 nums[l - 1] 初值，内部节点递归建树并汇总
         if (l == r) {
             tr[u].v = nums[l - 1];
             return;
@@ -32,6 +56,7 @@ public class SegmentTree {
     }
 
     public void Modify(int u, int x, int v) {
+        // 定位到目标叶子节点更新为新值 v 后逐层向上回溯更新
         if (tr[u].l == x && tr[u].r == x) {
             tr[u].v = v;
             return;
@@ -46,6 +71,7 @@ public class SegmentTree {
     }
 
     public int Query(int u, int l, int r) {
+        // 查询区间完全覆盖当前节点时直接返回节点和
         if (tr[u].l >= l && tr[u].r <= r) {
             return tr[u].v;
         }
@@ -61,6 +87,7 @@ public class SegmentTree {
     }
 
     public void Pushup(int u) {
+        // pushup 合并左右孩子节点区间和
         tr[u].v = tr[u << 1].v + tr[u << 1 | 1].v;
     }
 }

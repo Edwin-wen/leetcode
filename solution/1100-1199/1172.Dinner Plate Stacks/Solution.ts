@@ -1,3 +1,29 @@
+// ============================================================================
+// 1172. 餐盘栈 - 方法一：栈数组 + 有序集合
+//
+// 【算法思路】
+// 维护动态栈数组 stacks 与有序集合 notFull（仅记录当前未满栈的下标），从而能在 O(log n) 时间内定位最左侧未满栈。
+// push(val)：若 notFull 为空则新建栈并压入 val（容量大于 1 时将该新下标加入 notFull）；否则取 notFull 最小下标压入，若栈满则从 notFull 移除。
+// popAtStack(index)：越界或目标栈空时返回 -1；弹出栈顶后，若恰好清空了末尾栈，则持续弹出末尾所有空栈并同步清理 notFull，保证 stacks.back() 始终非空以便 pop() 直接调用 popAtStack(stacks.size()-1)；否则将 index 补回 notFull。
+//
+// 【图示推演】
+// capacity = 2
+// push(1), push(2), push(3), push(4), push(5):
+//   stacks = [[1,2], [3,4], [5]], notFull = {2}
+// popAtStack(0) -> 弹出 2:
+//   stacks = [[1], [3,4], [5]], index=0 非末尾 -> notFull = {0, 2}
+// push(20) -> 取 notFull 最小下标 0:
+//   stacks = [[1,20], [3,4], [5]], 栈 0 满 -> notFull = {2}
+// pop() -> 调用 popAtStack(2) 弹出 5，末尾栈变空并收缩:
+//   stacks = [[1,20], [3,4]], notFull = {}
+//
+// 【复杂度分析】
+// 时间复杂度 O(n log n)，共 n 次操作，每次有序集合读写耗时 O(log n)，末尾空栈收缩均摊 O(1)；空间复杂度 O(n)。
+//
+// 【语言实现说明】
+// TypeScript 标准库不提供有序集合，因此代码中完整手写了基于红黑树 (RBTreeNode / RBTree) 的 TreeSet 类，以在 O(log n) 时间内支持最小下标查询、插入与删除。
+// ============================================================================
+
 class DinnerPlates {
     capacity: number;
     stacks: number[][];
@@ -10,12 +36,14 @@ class DinnerPlates {
     }
 
     push(val: number): void {
+        // 无未满栈时创建新栈，容量大于 1 才放入有序集合
         if (this.notFull.size() === 0) {
             this.stacks.push([val]);
             if (this.capacity > 1) {
                 this.notFull.add(this.stacks.length - 1);
             }
         } else {
+            // 从自实现红黑树 TreeSet 中取出最小未满下标，栈满后删除
             const index = this.notFull.first()!;
             this.stacks[index].push(val);
             if (this.stacks[index].length === this.capacity) {
@@ -33,6 +61,7 @@ class DinnerPlates {
             return -1;
         }
         const val = this.stacks[index].pop()!;
+        // 若清空尾部栈则循环剥离所有尾部空栈；否则重新插入 notFull
         if (index === this.stacks.length - 1 && this.stacks[index].length === 0) {
             while (this.stacks.length > 0 && this.stacks[this.stacks.length - 1].length === 0) {
                 this.notFull.delete(this.stacks.length - 1);

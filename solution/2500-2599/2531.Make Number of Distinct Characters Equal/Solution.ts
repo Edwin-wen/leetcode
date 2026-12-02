@@ -1,9 +1,27 @@
+// ============================================================================
+// 2531. 使字符串中不同字符的数目相等 - 方法一：频次统计 + 枚举字符对
+// 【算法思路】
+// 交换两个字符串中各一个字符后，不同字符数目的变化只取决于被交换的两个字符种类及其在各自串中的频次，与具体下标无关。
+// 先统计 word1 和 word2 的字符频次数组 cnt1、cnt2 及各自不同字符数 x、y。枚举 word1 中存在的字符 i 与 word2 中存在的字符 j：
+// 1. 若 i == j：交换后两串字符集合不变，判断 x == y；
+// 2. 若 i != j：word1 失去 i（若 cnt1[i]==1 则种类减 1）、得到 j（若 cnt1[j]==0 则种类加 1），word2 同理，判断变化后的种类数 a == b 即可。
+// 【图示推演】
+// 以 word1 = 「abcc」(x=3: a:1,b:1,c:2), word2 = 「aab」(y=2: a:2,b:1) 为例：
+//   枚举 i='c' (cnt1[c]=2), j='a' (cnt2[a]=2)：
+//   ├─ word1 变化：a = 3 - (2==1) + (1==0) = 3
+//   └─ word2 变化：b = 2 - (2==1) + (0==0) = 3
+//   a == b == 3 -> 返回 true。
+// 【复杂度分析】
+// 时间复杂度：O(m + n + |Σ|^2)，|Σ|=26；空间复杂度：O(|Σ|)。
+// ============================================================================
+
 function isItPossible(word1: string, word2: string): boolean {
     const cnt1: number[] = Array(26).fill(0);
     const cnt2: number[] = Array(26).fill(0);
     let [x, y] = [0, 0];
 
     for (const c of word1) {
+        // 统计 word1 各字符频次及不同字符种类数 x
         if (++cnt1[c.charCodeAt(0) - 'a'.charCodeAt(0)] === 1) {
             ++x;
         }
@@ -18,11 +36,13 @@ function isItPossible(word1: string, word2: string): boolean {
     for (let i = 0; i < 26; ++i) {
         for (let j = 0; j < 26; ++j) {
             if (cnt1[i] > 0 && cnt2[j] > 0) {
+                // 交换相同字符时，两串不同字符数均不变
                 if (i === j) {
                     if (x === y) {
                         return true;
                     }
                 } else {
+                    // 计算交换不同字符 i、j 后 word1 与 word2 的新种类数
                     const a = x - (cnt1[i] === 1 ? 1 : 0) + (cnt1[j] === 0 ? 1 : 0);
                     const b = y - (cnt2[j] === 1 ? 1 : 0) + (cnt2[i] === 0 ? 1 : 0);
                     if (a === b) {

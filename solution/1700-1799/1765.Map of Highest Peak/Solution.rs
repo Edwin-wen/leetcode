@@ -1,3 +1,23 @@
+// ============================================================================
+// 1765. 地图中的最高点 - 方法一：多源 BFS
+//
+// 【算法思路】
+// 水域格子高度固定为 0，且相邻格子高度差不超过 1，因此每个陆地格子能达到的最大高度恰好是它到最近水域格子的曼哈顿距离。
+// 采用多源广度优先搜索：初始化所有水域格子高度为 0 并全部入队，所有陆地格子标记为 -1（未访问）。
+// 从队列依次弹出格子向四个方向扩展，首次访问到的陆地格子高度设为当前高度 + 1 并入队。
+//
+// 【图示推演】
+// 以 isWater = [[0, 1], [0, 0]] 为例：
+//   初始化：ans = [[-1, 0], [-1, -1]]，队列 q = [(0,1)]
+//   弹出 (0,1) 高度 0 -> 扩展 (0,0)=1, (1,1)=1，队列 q = [(0,0), (1,1)]
+//   弹出 (0,0) 高度 1 -> 扩展 (1,0)=2，队列 q = [(1,1), (1,0)]
+//   最终高度矩阵：[[1, 0], [2, 1]]
+//
+// 【复杂度分析】
+// 时间复杂度：O(m * n)，每个格子最多入队和出队一次。
+// 空间复杂度：O(m * n)，队列和结果矩阵占用 O(m * n) 空间。
+// ============================================================================
+
 use std::collections::VecDeque;
 
 impl Solution {
@@ -12,6 +32,7 @@ impl Solution {
         // Initialize the return vector
         for i in 0..n {
             for j in 0..m {
+                // 将所有水域格子高度设为 0 并作为多源起点入队
                 if is_water[i][j] == 1 {
                     // This cell is water, the height of which must be 0
                     ret_vec[i][j] = 0;
@@ -27,9 +48,11 @@ impl Solution {
             // Traverse through the vis pair
             for d in &vis_pair {
                 let (dx, dy) = *d;
+                // 检查四邻域坐标合法性以及是否尚未访问
                 if Self::check_bounds((x as i32) + dx, (y as i32) + dy, n as i32, m as i32) {
                     if ret_vec[((x as i32) + dx) as usize][((y as i32) + dy) as usize] == -1 {
                         // This cell hasn't been visited, update its height
+                        // 未访问陆地高度设为当前格高度 + 1 并入队
                         ret_vec[((x as i32) + dx) as usize][((y as i32) + dy) as usize] =
                             ret_vec[x][y] + 1;
                         // Enqueue the current cell

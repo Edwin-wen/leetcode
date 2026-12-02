@@ -1,3 +1,22 @@
+# ============================================================================
+# 308. 二维区域和检索 - 矩阵可修改 - 方法二：按行构建线段树
+#
+# 【算法思路】
+# 与方法一思想对应，改为为矩阵的每一行各自维护一棵显式的线段树 trees[row]（节点采用 4n 堆式存储，下标 1-based）。
+# - 初始化：对每一行 matrix[i] 递归建树，叶子保存元素值，非叶子节点保存左右子节点区间和；
+# - update(row, col, val)：直接调用第 row 行线段树的 modify(1, col + 1, val) 完成单点替换并向上 pushup；
+# - sumRegion(row1, col1, row2, col2)：逐行累计 row1 到 row2 在列区间 [col1 + 1, col2 + 1] 上的线段树查询结果。
+#
+# 【图示推演】
+# 每行维护一棵 1-based 线段树 trees[row]：
+# update(3, 2, 2) -> trees[3].modify(1, 3, 2) 沿根到叶更新并 pushup
+# sumRegion(2, 1, 4, 3) -> 累加 row=2..4 的 trees[row].query(1, 2, 4)
+#
+# 【复杂度分析】
+# - 时间复杂度：建树 O(mn)，单次 update 为 O(log n)，单次 sumRegion 为 O(m log n)。
+# - 空间复杂度：O(mn)，每行线段树占用 4n 节点空间。
+# ============================================================================
+
 class Node:
     def __init__(self):
         self.l = 0
@@ -24,6 +43,7 @@ class SegmentTree:
         self.pushup(u)
 
     def modify(self, u, x, v):
+        # 单点修改目标位置的值为 v，并调用 pushup 维护祖先和
         if self.tr[u].l == x and self.tr[u].r == x:
             self.tr[u].v = v
             return
@@ -35,6 +55,7 @@ class SegmentTree:
         self.pushup(u)
 
     def query(self, u, l, r):
+        # 若节点区间被查询区间完全包含则直接返回
         if self.tr[u].l >= l and self.tr[u].r <= r:
             return self.tr[u].v
         mid = (self.tr[u].l + self.tr[u].r) >> 1
@@ -51,6 +72,7 @@ class SegmentTree:
 
 class NumMatrix:
     def __init__(self, matrix: list[list[int]]):
+        # 每一行各自维护一棵线段树
         self.trees = [SegmentTree(row) for row in matrix]
 
     def update(self, row: int, col: int, val: int) -> None:
@@ -58,6 +80,7 @@ class NumMatrix:
         tree.modify(1, col + 1, val)
 
     def sumRegion(self, row1: int, col1: int, row2: int, col2: int) -> int:
+        # 遍历行区间 [row1, row2] 累加各行的线段树区间查询值
         return sum(
             self.trees[row].query(1, col1 + 1, col2 + 1)
             for row in range(row1, row2 + 1)

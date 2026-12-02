@@ -1,3 +1,17 @@
+# ============================================================================
+# 1157. 子数组中占绝大多数的元素 - 方法一：线段树 + 摩尔投票 + 二分查找
+# 【算法思路】
+# 摩尔投票满足结合律：若两子区间的候选众数相同则票数相加，不同则票数相减并保留票数较大者。因此可用线段树维护任意区间的摩尔投票候选众数 x。
+# 同时用哈希表 d 记录每个值的所有有序下标；查询 [left, right] 时，先在线段树中查出唯一可能的候选众数 x，再在 d[x] 上二分统计其在 [left, right] 内的真实出现次数并与 threshold 比较。
+# 【图示推演】
+# 以 arr = [1, 1, 2, 2, 1, 1], query(0, 5, 4) 为例：
+#   线段树左半 [1,1,2] -> (1, 1)，右半 [2,1,1] -> (1, 1)
+#   合并得候选众数 x = 1（票数 2）
+#   在 d[1] = [0, 1, 4, 5] 中二分 [0, 5] 范围内下标个数 = 4 >= 4 -> 返回 1。
+# 【复杂度分析】
+# 时间复杂度：初始化 O(n)，单次查询 O(log n)；空间复杂度：O(n)。
+# ============================================================================
+
 class Node:
     __slots__ = ("l", "r", "x", "cnt")
 
@@ -34,6 +48,7 @@ class SegmentTree:
             return self.query(u << 1 | 1, l, r)
         x1, cnt1 = self.query(u << 1, l, r)
         x2, cnt2 = self.query(u << 1 | 1, l, r)
+        # 跨区间查询时按摩尔投票规则合并候选众数
         if x1 == x2:
             return x1, cnt1 + cnt2
         if cnt1 >= cnt2:
@@ -42,6 +57,7 @@ class SegmentTree:
             return x2, cnt2 - cnt1
 
     def pushup(self, u):
+        # pushup 合并左右子区间的候选众数与净票数
         if self.tr[u << 1].x == self.tr[u << 1 | 1].x:
             self.tr[u].x = self.tr[u << 1].x
             self.tr[u].cnt = self.tr[u << 1].cnt + self.tr[u << 1 | 1].cnt
@@ -61,7 +77,9 @@ class MajorityChecker:
             self.d[x].append(i)
 
     def query(self, left: int, right: int, threshold: int) -> int:
+        # 线段树查询候选众数 x
         x, _ = self.tree.query(1, left + 1, right + 1)
+        # 在 d[x] 中二分统计 [left, right] 区间内的出现次数
         l = bisect_left(self.d[x], left)
         r = bisect_left(self.d[x], right + 1)
         return x if r - l >= threshold else -1

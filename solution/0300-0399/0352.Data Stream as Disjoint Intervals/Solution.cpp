@@ -1,3 +1,29 @@
+// clang-format off
+// ============================================================================
+// 352. 将数据流变为多个不相交区间 - 方法一：有序映射维护区间
+//
+// 【算法思路】
+// 使用有序映射（C++ map、Java TreeMap、Python SortedDict）以区间左端点为键维护所有互不相交且不相邻的有序区间 [start, end]。
+// 每次插入新数字 val 时，在有序映射中定位小于等于 val 的最大左端点区间 l 与大于 val 的最小左端点区间 r，分四种情况处理：
+// 1）l.end + 1 == val 且 r.start - 1 == val：val 恰好把左右两段连成一体，合并 l 与 r 并删除 r；
+// 2）val <= l.end + 1：val 已被 l 覆盖或紧邻 l 右侧，将 l.end 更新为 max(val, l.end)；
+// 3）val >= r.start - 1：val 紧邻 r 左侧（或覆盖），将 r.start 更新为 min(val, r.start)；
+// 4）否则与左右区间均不相邻，新建单点区间 [val, val]。
+//
+// 【图示推演】
+// 依次 addNum(1), addNum(3), addNum(7), addNum(2), addNum(6)：
+//   add(1): 情况4 -> {[1,1]}
+//   add(3): 情况4 -> {[1,1], [3,3]}
+//   add(7): 情况4 -> {[1,1], [3,3], [7,7]}
+//   add(2): l=[1,1], r=[3,3], 1+1==2 且 3-1==2 -> 情况1合并 -> {[1,3], [7,7]}
+//   add(6): l=[1,3], r=[7,7], 6 == 7-1 -> 情况3向左扩展 r -> {[1,3], [6,7]}
+//
+// 【复杂度分析】
+// 时间复杂度：addNum() 为 O(log n)，getIntervals() 为 O(n)，其中 n 为当前区间个数。
+// 空间复杂度：O(n)，有序映射存储所有不相交区间。
+// ============================================================================
+// clang-format on
+
 class SummaryRanges {
 private:
     map<int, vector<int>> mp;
@@ -7,16 +33,21 @@ public:
     }
 
     void addNum(int val) {
+        // 二分定位左端点严格大于 val 的首个区间 r 及其前驱区间 l
         auto r = mp.upper_bound(val);
         auto l = r == mp.begin() ? mp.end() : prev(r);
+        // 情形一：val 恰好弥合区间 l 与区间 r 之间的空隙，三段合并
         if (l != mp.end() && r != mp.end() && l->second[1] + 1 == val && r->second[0] - 1 == val) {
             l->second[1] = r->second[1];
             mp.erase(r);
+        // 情形二：val 落入区间 l 内部或紧接其右端
         } else if (l != mp.end() && val <= l->second[1] + 1)
             l->second[1] = max(val, l->second[1]);
+        // 情形三：val 紧接区间 r 的左端
         else if (r != mp.end() && val >= r->second[0] - 1)
             r->second[0] = min(val, r->second[0]);
         else
+            // 情形四：独立成为新单点区间 [val, val]
             mp[val] = {val, val};
     }
 

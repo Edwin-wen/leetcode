@@ -1,3 +1,17 @@
+// ============================================================================
+// 1508. 子数组和排序后的区间和 - 方法一：模拟
+// 【算法思路】
+// 数组长度 n <= 1000，非空连续子数组总数 n * (n + 1) / 2 <= 5 * 10^5，可直接模拟生成全部子数组和。
+// 枚举左端点 i 并累加向右延伸的子数组和 s 存入数组 arr，对 arr 升序排序后，累加 0-based 区间 [left - 1, right - 1] 的元素并对 10^9 + 7 取模。
+// 【图示推演】
+// nums = [1, 2, 3, 4], left = 1, right = 5
+// 生成全部子数组和: [1, 3, 6, 10, 2, 5, 9, 3, 7, 4]
+// 排序后: [1, 2, 3, 3, 4, 5, 6, 7, 9, 10]
+// 取第 1..5 项求和: 1 + 2 + 3 + 3 + 4 = 13
+// 【复杂度分析】
+// 时间复杂度：O(n^2 log n)，空间复杂度：O(n^2)，其中 n 为数组长度。
+// ============================================================================
+
 function rangeSum(nums: number[], n: number, left: number, right: number): number {
     let arr = Array((n * (n + 1)) / 2).fill(0);
     const mod = 10 ** 9 + 7;
@@ -5,10 +19,12 @@ function rangeSum(nums: number[], n: number, left: number, right: number): numbe
     for (let i = 0, s = 0, k = 0; i < n; i++, s = 0) {
         for (let j = i; j < n; j++, k++) {
             s += nums[j];
+            // 枚举并记录所有非空连续子数组的和
             arr[k] = s;
         }
     }
 
+    // 排序后截取目标区间并累加取模
     arr = arr.sort((a, b) => a - b).slice(left - 1, right);
     return arr.reduce((acc, cur) => (acc + cur) % mod, 0);
 }

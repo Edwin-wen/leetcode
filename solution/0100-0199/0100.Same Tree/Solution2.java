@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 100. 相同的树 - 方法二：BFS
+//
+// 【算法思路】
+// 使用队列按层序同步遍历两棵二叉树。初始时校验根节点空与非空情况并将 p、q 入队。
+// 每轮同步出队一对对应节点进行比较：首先检查节点值是否相等；其次检查左孩子和右孩子是否「同为空或同为非空」，若结构不对称直接返回 false；最后将成对存在的左右子节点同步入队，直至队列为空返回 true。
+//
+// 【图示推演】
+// 示例：p = [1, 2, 3], q = [1, 2, 3]
+// 1) 入队一对根 (1, 1) -> 值相等且均有左右孩子 -> 左右子成对入队
+// 2) 出队 (2, 2) -> 值相等且均无孩子
+// 3) 出队 (3, 3) -> 值相等且均无孩子
+// 队列清空未发现差异，返回 true
+//
+// 【复杂度分析】
+// 时间复杂度：O(min(m, n))；空间复杂度：O(min(m, n))，队列至多保存一层节点。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * public class TreeNode {
@@ -28,10 +48,12 @@ class Solution {
         while (!q1.isEmpty() && !q2.isEmpty()) {
             p = q1.poll();
             q = q2.poll();
+            // 对应位置节点值不相等则两树不同
             if (p.val != q.val) {
                 return false;
             }
             TreeNode la = p.left, ra = p.right;
+            // 校验左、右子节点是否存在结构不对称
             TreeNode lb = q.left, rb = q.right;
             if ((la != null && lb == null) || (lb != null && la == null)) {
                 return false;
@@ -39,6 +61,7 @@ class Solution {
             if ((ra != null && rb == null) || (rb != null && ra == null)) {
                 return false;
             }
+            // 将同存在的左孩子分别入队，保证后续逐对比较
             if (la != null) {
                 q1.offer(la);
                 q2.offer(lb);

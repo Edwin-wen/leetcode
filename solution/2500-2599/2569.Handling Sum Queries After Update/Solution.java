@@ -1,3 +1,26 @@
+// clang-format off
+// ============================================================================
+// 2569. 更新数组后处理求和查询 - 方法一：线段树
+//
+// 【算法思路】
+// 操作 3 仅查询 nums2 所有元素的总和，操作 2 使 nums2 总和增加 p * sum(nums1)，
+// 因此无需维护 nums2 的每个元素，只需用一个 64 位整数 s 实时记录 sum(nums2)。
+// 核心瓶颈在于操作 1 对 nums1 的区间 [l, r] 执行 0/1 翻转：使用带懒标记（lazy）的线段树维护 nums1 的区间和（1 的个数）。
+// 整段翻转时，将 lazy 异或 1，区间和更新为 (r - l + 1) - s；操作 2 查询根节点总和并累加 p * sum(nums1) 到 s。
+//
+// 【图示推演】
+// 以 nums1 = [1, 0, 1], nums2 = [0, 0, 0], queries = [[1,1,1],[2,1,0],[3,0,0]] 为例：
+//   初始：s = 0，线段树根区间 [1,3] 和为 2
+//   [1,1,1]：翻转 1-based [2,2] -> 根区间和变为 3
+//   [2,1,0]：s += 1 * query(1,1,3) = 0 + 3 = 3
+//   [3,0,0]：记录当前 s = 3，最终返回 [3]。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n + m log n)，其中 n 为数组长度，m 为操作次数，建树 O(n)，每次区间修改/查询 O(log n)。
+// 空间复杂度：O(n)，线段树节点数组占用 4n 空间。
+// ============================================================================
+// clang-format on
+
 class Node {
     int l, r;
     int s, lazy;
@@ -32,6 +55,7 @@ class SegmentTree {
 
     public void modify(int u, int l, int r) {
         if (tr[u].l >= l && tr[u].r <= r) {
+            // 完全覆盖目标区间时翻转懒标记并更新区间和
             tr[u].lazy ^= 1;
             tr[u].s = tr[u].r - tr[u].l + 1 - tr[u].s;
             return;
@@ -68,6 +92,7 @@ class SegmentTree {
     }
 
     private void pushdown(int u) {
+        // 向下传递翻转懒标记以维护子节点状态
         if (tr[u].lazy == 1) {
             int mid = (tr[u].l + tr[u].r) >> 1;
             tr[u << 1].s = mid - tr[u].l + 1 - tr[u << 1].s;
@@ -98,6 +123,7 @@ class Solution {
             if (q[0] == 1) {
                 tree.modify(1, q[1] + 1, q[2] + 1);
             } else if (q[0] == 2) {
+                // 操作 2 用 long 防止溢出，累加 p * sum(nums1) 到 s
                 s += 1L * q[1] * tree.query(1, 1, nums2.length);
             } else {
                 ans[i++] = s;

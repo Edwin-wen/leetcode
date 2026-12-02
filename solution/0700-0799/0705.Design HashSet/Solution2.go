@@ -1,3 +1,25 @@
+// ============================================================================
+// 705. 设计哈希集合 - 方法二：数组嵌套链表（拉链法哈希表）
+//
+// 【算法思路】
+// 当键值域 U 远大于实际插入元素个数时，静态数组会造成较大空间浪费。采用拉链法（链地址法）构建定长桶哈希表，取桶数 SIZE = 1000，哈希函数为 hash(key) = key % SIZE。
+// 每个桶底层是一个链表，用来存放哈希到同一桶位的所有冲突键：
+// - contains(key)：定位到桶 idx = key % SIZE，线性遍历该桶链表查找是否存在 key；
+// - add(key)：若尚未包含 key，则将 key 插入对应桶的链表中；
+// - remove(key)：在对应桶的链表中找到并删除 key。
+//
+// 【图示推演】
+// 假设 SIZE = 1000：
+//   add(1)    -> idx = 1    -> data[1] = [1]
+//   add(1001) -> idx = 1    -> data[1] = [1, 1001]（哈希冲突拉链存储）
+//   contains(1001) -> 定位桶 1 顺序查找 -> 命中返回 true
+//   remove(1) -> 定位桶 1 删除节点 1 -> data[1] = [1001]
+//
+// 【复杂度分析】
+// - 时间复杂度：单次操作期望 O(n / SIZE)，其中 n 为当前集合元素个数，SIZE = 1000 为桶数。
+// - 空间复杂度：O(n + SIZE)，桶数组占 O(SIZE)，所有链表节点共占 O(n)。
+// ============================================================================
+
 type MyHashSet struct {
 	data []list.List
 }
@@ -7,14 +29,17 @@ func Constructor() MyHashSet {
 }
 
 func (this *MyHashSet) Add(key int) {
+	// 先检查是否已存在，防止桶内产生重复元素
 	if this.Contains(key) {
 		return
 	}
+	// 计算散列桶下标并将元素插入对应双向链表末尾
 	idx := this.hash(key)
 	this.data[idx].PushBack(key)
 }
 
 func (this *MyHashSet) Remove(key int) {
+	// 定位目标桶并遍历链表找到匹配元素后移除
 	idx := this.hash(key)
 	for e := this.data[idx].Front(); e != nil; e = e.Next() {
 		if e.Value.(int) == key {
@@ -24,6 +49,7 @@ func (this *MyHashSet) Remove(key int) {
 }
 
 func (this *MyHashSet) Contains(key int) bool {
+	// 按哈希桶索引线性查找是否存在等于 key 的节点
 	idx := this.hash(key)
 	for e := this.data[idx].Front(); e != nil; e = e.Next() {
 		if e.Value.(int) == key {

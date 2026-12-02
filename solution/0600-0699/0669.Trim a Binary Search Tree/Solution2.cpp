@@ -1,3 +1,25 @@
+// clang-format off
+// ============================================================================
+// 669. 修剪二叉搜索树 - 方法二：迭代（空间优化）
+//
+// 【算法思路】
+// 为将空间复杂度降为 O(1)，分三步迭代完成修剪：
+// 1) 定位新根节点：只要 root 非空且值不在 [low, high] 区间内，就沿 BST 方向向下滑移（小于 low 向右走，大于 high 向左走），直到 root 落入区间或为空；
+// 2) 修剪左子树（只需关心下界 low）：从 node = root 出发，由于 node.val <= high 且左子树值更小，左子树中绝不会出现 > high 的节点。若 node.left.val < low，说明 node.left 及其左孩子全部出界，直接令 node.left = node.left.right 跳过它并继续检查新的 node.left；否则说明 node.left 合法，令 node = node.left 继续向左检查；
+// 3) 修剪右子树（只需关心上界 high）：对称地，若 node.right.val > high，令 node.right = node.right.left；否则推进 node = node.right。
+//
+// 【图示推演】
+// 示例：root = [3, 0, 4, null, 2, null, null, 1], low = 1, high = 3
+// 1) 根 3 ∈ [1, 3]，确定新根为 3
+// 2) 修剪左枝：3.left=0 < 1 -> 令 3.left = 0.right = 2；2.left=1 >= 1 -> 下移，结束
+// 3) 修剪右枝：3.right=4 > 3 -> 令 3.right = 4.left = null，结束 -> 返回 [3, 2, null, 1]
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n)，每条边和节点至多考察一次。
+// - 空间复杂度：O(1)，仅使用指针原地修改树结构，无需递归栈。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * struct TreeNode {
@@ -12,6 +34,7 @@
 class Solution {
 public:
     TreeNode* trimBST(TreeNode* root, int low, int high) {
+        // 首先沿 BST 方向向下移动根节点，直到根落入 [low, high] 或为空
         while (root && (root->val < low || root->val > high)) {
             root = root->val < low ? root->right : root->left;
         }
@@ -19,6 +42,7 @@ public:
             return root;
         }
         TreeNode* node = root;
+        // 修剪左子树：若左孩子 < low 则用其右孩子顶替，否则继续向左下沉
         while (node->left) {
             if (node->left->val < low) {
                 node->left = node->left->right;
@@ -27,6 +51,7 @@ public:
             }
         }
         node = root;
+        // 修剪右子树：若右孩子 > high 则用其左孩子顶替，否则继续向右下沉
         while (node->right) {
             if (node->right->val > high) {
                 node->right = node->right->left;

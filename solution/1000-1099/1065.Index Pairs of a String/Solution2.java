@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 1065. 字符串的索引对 - 方法二：前缀树（Trie）匹配
+//
+// 【算法思路】
+// 将所有目标单词插入同一棵前缀树 Trie，并在单词结尾节点标记 isEnd = true。
+// 外层按序枚举子串左端点 i，内层从 Trie 根节点出发随 j 向右逐字符转移：一旦当前字符在树中没有对应子节点，即可提前 break 终止该左端点的后续匹配；若途经 isEnd 为真的节点，则将 [i, j] 加入答案。
+//
+// 【图示推演】
+// words = [「aba」, 「ab」] -> Trie 路径: root -a-> n1 -b-> n2(end) -a-> n3(end)
+// text = 「ababa」:
+//   i=0: j=0('a')->n1, j=1('b')->n2(end)->记[0,1], j=2('a')->n3(end)->记[0,2], j=3('b')失配break
+//   i=1: j=1('b') 根节点无 'b' 立即 break
+//   i=2: 类似 i=0，依次命中 [2,3] 与 [2,4]
+//
+// 【复杂度分析】
+// 时间复杂度：O(W * L + n * min(n, maxL))，建树后每个起点至多走最大单词长度步；空间复杂度：O(W * L * 26)。
+// ============================================================================
+// clang-format on
+
 class Trie {
     Trie[] children = new Trie[26];
     boolean isEnd = false;
@@ -6,6 +26,7 @@ class Trie {
         Trie node = this;
         for (char c : word.toCharArray()) {
             c -= 'a';
+            // 沿着单词字符创建缺失的前缀树子节点
             if (node.children[c] == null) {
                 node.children[c] = new Trie();
             }
@@ -18,6 +39,7 @@ class Trie {
 class Solution {
     public int[][] indexPairs(String text, String[] words) {
         Trie trie = new Trie();
+        // 把所有单词加入前缀树便于共享前缀检索
         for (String w : words) {
             trie.insert(w);
         }
@@ -27,10 +49,12 @@ class Solution {
             Trie node = trie;
             for (int j = i; j < n; ++j) {
                 int idx = text.charAt(j) - 'a';
+                // 当前字符无对应转移边时立刻中断，避免无效切片
                 if (node.children[idx] == null) {
                     break;
                 }
                 node = node.children[idx];
+                // 命中单词结束标志，保存索引对 [i, j]
                 if (node.isEnd) {
                     ans.add(new int[] {i, j});
                 }

@@ -1,3 +1,24 @@
+// ============================================================================
+// 513. 找树左下角的值 - 方法一：广度优先搜索（BFS）
+//
+// 【算法思路】
+// 按层从左到右进行 BFS 层序遍历，每进入新的一层时，队首节点恰好就是当前层的最左侧节点。
+// 因此在每层循环开始前用队首节点值覆盖 ans，当整棵树层序遍历结束时，ans 记录的就是最底层最左节点的值。
+//
+// 【图示推演】
+// 以 root = [1, 2, 3, 4, null, 5, 6, null, null, 7] 为例：
+// 第 1 层：[1] -> ans = 1
+// 第 2 层：[2, 3] -> ans = 2
+// 第 3 层：[4, 5, 6] -> ans = 4
+// 第 4 层：[7] -> ans = 7 -> 队列空，返回 7
+//
+// 【复杂度分析】
+// 时间复杂度 O(n)，空间复杂度 O(n)。
+//
+// 【语言实现说明】
+// Rust 实现使用 take() 将左右子节点从 RefCell 中直接移入队列，避免多余的 Rc::clone。
+// ============================================================================
+
 // Definition for a binary tree node.
 // #[derive(Debug, PartialEq, Eq)]
 // pub struct TreeNode {
@@ -25,9 +46,11 @@ impl Solution {
         queue.push_back(root);
         let mut res = 0;
         while !queue.is_empty() {
+            // 读取当前层最左端队首节点的值
             res = queue.front().unwrap().as_ref().unwrap().borrow_mut().val;
             for _ in 0..queue.len() {
                 let node = queue.pop_front().unwrap();
+                // 可变借用当前节点并通过 take() 移出非空左右子树入队
                 let mut node = node.as_ref().unwrap().borrow_mut();
                 if node.left.is_some() {
                     queue.push_back(node.left.take());
@@ -37,6 +60,7 @@ impl Solution {
                 }
             }
         }
+        // 层序遍历结束时 res 为最底层最左节点的值
         res
     }
 }

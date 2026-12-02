@@ -1,3 +1,25 @@
+# ============================================================================
+# 708. 循环有序列表的插入 - 方法一：双指针绕环查找插入点
+#
+# 【算法思路】
+# 若链表为空，直接创建新节点并令其 next 指向自身形成单节点循环链表后返回。
+# 若链表非空，用相邻指针 prev = head 和 curr = head->next 沿环遍历一圈（当 curr == head 时停止），待插位置由相邻两节点的值关系决定：
+# 1) 正常升序段内：prev->val <= insertVal <= curr->val；
+# 2) 跨越环上的最大-最小交界点（下降沿 prev->val > curr->val）：此时若 insertVal >= prev->val（新最大值）或 insertVal <= curr->val（新最小值），即插在最大值与最小值之间。
+# 若绕环一圈仍未触发上述条件（说明环上所有节点值全部相等），循环自然停在 prev 为尾、curr 为 head 处，任意位置插入均合法，直接将新节点接在 prev 与 curr 之间并返回原 head 即可。
+#
+# 【图示推演】
+# 示例：head = [3 -> 4 -> 1 -> (回到 3)], insertVal = 2
+# 1) prev=3, curr=4: 3<=2<=4 否，非下降沿 -> 推进
+# 2) prev=4, curr=1: prev>curr (4>1 下降沿)，且 2>=4 否、2<=1 否 -> 推进
+# 3) prev=1, curr=3: 1 <= 2 <= 3 成立！跳出循环
+# 接在 1 与 3 之间 -> [3 -> 4 -> 1 -> 2 -> (3)]，返回原 head(3)
+#
+# 【复杂度分析】
+# - 时间复杂度：O(n)，最多沿循环链表完整遍历一圈，n 为节点数。
+# - 空间复杂度：O(1)，只使用了常数个辅助指针。
+# ============================================================================
+
 """
 # Definition for a Node.
 class Node:
@@ -10,16 +32,19 @@ class Node:
 class Solution:
     def insert(self, head: 'Optional[Node]', insertVal: int) -> 'Node':
         node = Node(insertVal)
+        # 链表为空时构造单节点自环返回
         if head is None:
             node.next = node
             return node
         prev, curr = head, head.next
         while curr != head:
+            # 位于单调区间内或跨过最大值到最小值的跳变处即可插入
             if prev.val <= insertVal <= curr.val or (
                 prev.val > curr.val and (insertVal >= prev.val or insertVal <= curr.val)
             ):
                 break
             prev, curr = curr, curr.next
+        # 在 prev 与 curr 之间接入新节点并维持环形结构
         prev.next = node
         node.next = curr
         return head

@@ -1,3 +1,25 @@
+// clang-format off
+// ============================================================================
+// 508. 出现次数最多的子树元素和 - 方法二：哈希表 + 显式栈后序遍历
+//
+// 【算法思路】
+// 为避免极端退化链树（节点数达 10^4）导致递归调用栈溢出，使用显式栈模拟后序遍历：每个栈帧记录 (node, state)，state=0 表示首次展开，先压回 (node, 1) 再压入右、左子节点。
+// 当以 state=1 弹出时，左右子树和已计算并保存在映射 sub 中，由此算得当前子树和 s 并更新频次表 cnt 与 sub[node]，最后筛选出现次数等于最大频次 mx 的全部子树和。
+//
+// 【图示推演】
+// 显式栈后序流转：
+// 弹出 (node, 0) -> 入栈 (node, 1), (right, 0), (left, 0)
+// 待左右子树均以 state=1 算完并写入 sub 后，弹出 (node, 1)：
+// s = node.val + sub[left] + sub[right] -> 更新 cnt[s] 与 sub[node]
+//
+// 【复杂度分析】
+// 时间复杂度 O(n)，空间复杂度 O(n)。
+//
+// 【语言实现说明】
+// Java 使用 IdentityHashMap<TreeNode, Integer> 按对象引用地址存储各节点子树和，避免 TreeNode 未重写 hashCode/equals 的影响。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * public class TreeNode {
@@ -26,6 +48,7 @@ class Solution {
 
     public int[] findFrequentTreeSum(TreeNode root) {
         Map<Integer, Integer> cnt = new HashMap<>();
+        // 用 IdentityHashMap 按节点引用身份索引每棵子树的和
         Map<TreeNode, Integer> sub = new IdentityHashMap<>();
         int mx = 0;
         if (root != null) {
@@ -34,6 +57,7 @@ class Solution {
             while (!stk.isEmpty()) {
                 Frame cur = stk.pop();
                 TreeNode node = cur.node;
+                // state == 0 时按「自身(1)->右->左」入栈模拟后序遍历
                 if (cur.state == 0) {
                     stk.push(new Frame(node, 1));
                     if (node.right != null) {
@@ -46,6 +70,7 @@ class Solution {
                 }
                 int l = node.left == null ? 0 : sub.get(node.left);
                 int r = node.right == null ? 0 : sub.get(node.right);
+                // 利用已结算的左右子树和求当前子树和并更新频次
                 int s = node.val + l + r;
                 mx = Math.max(mx, cnt.merge(s, 1, Integer::sum));
                 sub.put(node, s);

@@ -1,9 +1,29 @@
+// clang-format off
+// ============================================================================
+// 488. 祖玛游戏 - 方法一：位压缩状态 + 栈消去 BFS
+//
+// 【算法思路】
+// 将桌面与排序后的手球按每颗球 3 比特编码压缩进 64 位整数 long（R/G/B/W/Y 对应 1..5），利用位运算与数组缓冲快速生成手球去重列表与可插入位置，并用 HashSet<Long> 判重执行 BFS。
+// 插入前通过 pruningCheck 剪枝（仅允许插在同色球旁或首步插在两颗同色球之间），随后在 updateBoard 中以位编码栈单趟完成三连消及连锁消除，桌面位编码归零即返回步数。
+//
+// 【图示推演】
+// 位编码示例（低位起每 3 bit 一球）：
+// 手球排序后按 bit 位依次取出，currBall != prevBall 时才生成分支（同色去重）
+// insert 后进入 updateBoard 栈模拟：若栈顶连续 3 颗相同颜色且遇不同色球 curr，则右移 9~12 bit 弹栈消除
+// 若消除后桌面 long 编码 == 0，立即返回当前步数 k + 1
+//
+// 【复杂度分析】
+// 相比字符串拼接与正则消除，64 位位运算大幅降低了状态拷贝、去重与连锁消除的常数开销。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public int findMinStep(String board, String hand) {
         final Zuma zuma = Zuma.create(board, hand);
         final HashSet<Long> visited = new HashSet<>();
         final ArrayList<Zuma> init = new ArrayList<>();
 
+        // 记录初始编码桌面到已访问集合，开始第 0 层 BFS
         visited.add(zuma.board());
         init.add(zuma);
         return bfs(init, 0, visited);
@@ -17,6 +37,7 @@ class Solution {
         final ArrayList<Zuma> next = new ArrayList<>();
 
         for (Zuma zuma : curr) {
+            // 逐层扩展当前队列状态，返回 null 表示已清空桌面并立即返回步数
             ArrayList<Zuma> neib = zuma.getNextLevel(k, visited);
             if (neib == null) {
                 return k + 1;
@@ -66,6 +87,7 @@ record Zuma(long board, long hand) {
         final long L = (insBoard >> (pos + 3)) & 0x7;
         final long R = (insBoard >> (pos - 3)) & 0x7;
 
+        // 剪枝规则：首层允许插在同色球旁或两同色球中间，深层仅插在同色球旁
         if (depth == 0 && (ball != R) && (L != R) || depth > 0 && (ball != R)) {
             return -1;
         }
@@ -80,6 +102,7 @@ record Zuma(long board, long hand) {
             final long top = (stack) &0x7;
 
             // pop (if possible)
+            // 位编码栈模拟：栈顶出现连续 3 颗以上同色球且与当前球异色时触发弹栈消除
             if ((top > 0) && (curr != top) && (stack & 0x3F) == ((stack >> 3) & 0x3F)) {
                 stack >>= 9;
                 if ((stack & 0x7) == top) stack >>= 3;
@@ -107,6 +130,7 @@ record Zuma(long board, long hand) {
             }
 
             if (currBall != prevBall) {
+                // 手球已排序，跳过相邻同色球以实现颜色去重
                 prevBall = currBall;
                 handList.add(
                     new long[] {currBall, ((this.hand >> 3) & ~ballMask) | (this.hand & ballMask)});
@@ -123,6 +147,7 @@ record Zuma(long board, long hand) {
         buffer[ptr++] = insBoard;
 
         while (true) {
+            // 通过移位掩码逐一构造将新球插入各个缝隙后的预留空位桌面
             final long currBall = this.board & ballMask;
             if (currBall == 0) {
                 break;

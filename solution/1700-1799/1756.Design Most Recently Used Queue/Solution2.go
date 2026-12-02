@@ -1,3 +1,24 @@
+// ============================================================================
+// 1756. 设计最近使用（MRU）队列 - 方法二：树状数组 + 二分查找
+//
+// 【算法思路】
+// 为避免数组中间删除带来的 O(n) 搬移，采用「逻辑删除 + 末尾追加」策略。
+// 用数组 q 存储历次加入的元素，用树状数组维护前缀已被逻辑删除的位置数。
+// 前缀 [1..mid] 中仍存活的元素个数为 mid - tree.query(mid)，具有单调性；二分查找首个满足该值 >= k 的位置 l。
+// 取出 q[l] 追加到 q 末尾，并在树状数组中将位置 l 标记为已删除（+1）。
+//
+// 【图示推演】
+// 以 n = 4 为例，q = [_, 1, 2, 3, 4]，已删除集合 D = {}：
+//   fetch(2): 二分找首个 i - query(i) >= 2 -> i=2 (q[2]=2)
+//             追加 2 得 q = [_, 1, 2, 3, 4, 2]，标记删除位置 2 (D={2})
+//   fetch(3): i=3 时 3-1=2 < 3；i=4 时 4-1=3 >= 3 -> 定位 l=4 (q[4]=4)
+//             追加 4 并标记删除位置 4 (D={2, 4})
+//
+// 【复杂度分析】
+// 时间复杂度：初始化 O(n)，单次 fetch 操作 O(log^2(n + q))，其中 q 为 fetch 调用次数。
+// 空间复杂度：O(n + q)，用于存储追加后的数组与树状数组。
+// ============================================================================
+
 type BinaryIndexedTree struct {
 	n int
 	c []int
@@ -9,6 +30,7 @@ func newBinaryIndexedTree(n int) *BinaryIndexedTree {
 }
 
 func (this *BinaryIndexedTree) update(x, delta int) {
+	// 树状数组单点更新，沿 lowbit 向上维护前缀删除计数
 	for x <= this.n {
 		this.c[x] += delta
 		x += x & -x
@@ -17,6 +39,7 @@ func (this *BinaryIndexedTree) update(x, delta int) {
 
 func (this *BinaryIndexedTree) query(x int) int {
 	s := 0
+	// 树状数组查询前缀 [1..x] 内已被逻辑删除的元素数量
 	for x > 0 {
 		s += this.c[x]
 		x -= x & -x
@@ -41,6 +64,7 @@ func (this *MRUQueue) Fetch(k int) int {
 	l, r := 1, len(this.q)
 	for l < r {
 		mid := (l + r) >> 1
+		// 二分定位首个满足 mid - query(mid) >= k 的物理位置
 		if mid-this.tree.query(mid) >= k {
 			r = mid
 		} else {
@@ -48,6 +72,7 @@ func (this *MRUQueue) Fetch(k int) int {
 		}
 	}
 	x := this.q[l]
+	// 将元素追加至队尾并标记原位置 l 为已删除
 	this.q = append(this.q, x)
 	this.tree.update(l, 1)
 	return x

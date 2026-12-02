@@ -1,3 +1,23 @@
+// clang-format off
+// ============================================================================
+// 742. 二叉树最近的叶节点 - 方法一：DFS 建无向图 + BFS 最短路
+//
+// 【算法思路】
+// 距离节点 k 最近的叶节点可能在其子树中，也可能经过父节点走向其他分支。
+// 因此先通过 DFS 遍历二叉树，把父子之间的边同时加入无向邻接表 g[node]（包含空指针占位，BFS 时判空跳过）。
+// 接着找到值为 k 的节点作为起点入队进行 BFS，最先出队且左右孩子均为空（node.left == node.right）的节点即为最近叶节点。
+//
+// 【图示推演】
+// root = [1, 2, 3, 4, null, null, null, 5, null, 6], k = 2
+// 无向图边: 1<->2, 1<->3, 2<->4, 4<->5, 5<->6
+// BFS 从 2 出发: 第 0 层 {2}; 第 1 层 {1, 4};
+// 第 2 层从 1 到达叶子 3 (边数 2), 从 4 到达 5 -> 先弹出叶子 3 -> 返回 3
+//
+// 【复杂度分析】
+// 时间复杂度 O(n)，空间复杂度 O(n)，其中 n 为二叉树节点数。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for a binary tree node.
  * struct TreeNode {
@@ -15,6 +35,7 @@ public:
         unordered_map<TreeNode*, vector<TreeNode*>> g;
         function<void(TreeNode*, TreeNode*)> dfs = [&](TreeNode* root, TreeNode* fa) {
             if (root) {
+                // DFS 建立二叉树父子节点之间的双向无向边
                 g[root].push_back(fa);
                 g[fa].push_back(root);
                 dfs(root->left, root);
@@ -25,6 +46,7 @@ public:
         queue<TreeNode*> q;
         unordered_set<TreeNode*> vis;
         for (auto& [node, _] : g) {
+            // 定位值为 k 的目标节点作为 BFS 起点
             if (node && node->val == k) {
                 q.push(node);
                 vis.insert(node);
@@ -34,6 +56,7 @@ public:
             auto node = q.front();
             q.pop();
             if (node) {
+                // 左右指针同时为 nullptr 时仅当二者相等，说明遇到最近叶节点
                 if (node->left == node->right) {
                     return node->val;
                 }

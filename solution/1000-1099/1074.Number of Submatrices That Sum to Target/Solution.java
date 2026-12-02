@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 1074. 元素和为目标值的子矩阵数量 - 方法一：固定上下边界 + 一维前缀和哈希
+//
+// 【算法思路】
+// 枚举子矩阵的上边界行 i 与下边界行 j（0 <= i <= j < m），维护长度为 n 的列和数组 col，其中 col[k] 表示第 k 列在行区间 [i..j] 内的元素之和。
+// 此时「上下界为 [i..j]、和为 target 的子矩阵个数」就降维转化为「一维数组 col 中和为 target 的连续子数组个数」。
+// 借助辅助函数 f(col, target)：用哈希表 d 记录前缀和出现次数（初值 d[0] = 1），遍历时累计 d[s - target] 并更新 d[s] 即可。
+//
+// 【图示推演】
+// matrix = [[1, -1], [-1, 1]], target = 0
+// i=0, j=0: col=[1, -1] -> 前缀和 0(初始), 1, 0 -> 命中 s=0 时 d[0]=1 -> 计 1 个 ([1,-1])
+// i=0, j=1: col=[0, 0]  -> 前缀和 0(初始), 0(命中1), 0(命中2) -> 计 3 个 ([0], [0], [0,0])
+// i=1, j=1: col=[-1, 1] -> 前缀和 0(初始), -1, 0 -> 命中 s=0 时 d[0]=1 -> 计 1 个 ([-1,1])
+// 总计 1 + 3 + 1 = 5
+//
+// 【复杂度分析】
+// 时间复杂度：O(m^2 * n)，枚举上下边界对 O(m^2)，每次压缩列和与一维哈希均为 O(n)；空间复杂度：O(n)。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public int numSubmatrixSumTarget(int[][] matrix, int target) {
         int m = matrix.length, n = matrix[0].length;
@@ -6,6 +27,7 @@ class Solution {
             int[] col = new int[n];
             for (int j = i; j < m; ++j) {
                 for (int k = 0; k < n; ++k) {
+                    // 下边界向下扩展一行时将第 j 行的值并入列和数组 col
                     col[k] += matrix[j][k];
                 }
                 ans += f(col, target);
@@ -15,11 +37,13 @@ class Solution {
     }
 
     private int f(int[] nums, int target) {
+        // 借助前缀和哈希表在 O(n) 内求出和为 target 的一维子数组数
         Map<Integer, Integer> d = new HashMap<>();
         d.put(0, 1);
         int s = 0, cnt = 0;
         for (int x : nums) {
             s += x;
+            // 累加前缀和为 s - target 的出现次数
             cnt += d.getOrDefault(s - target, 0);
             d.merge(s, 1, Integer::sum);
         }

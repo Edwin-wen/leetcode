@@ -1,3 +1,21 @@
+// ============================================================================
+// 1258. 近义词句子 - 方法一：并查集 + DFS
+//
+// 【算法思路】
+// 近义关系具有传递性，因此所有近义词构成若干个等价类（连通分量）。先收集 synonyms 中出现的所有不重复单词并编号，用并查集将每一对近义词合并。
+// 按并查集根节点将同义词分组到 g[root] 中，并将每个连通分量内的单词按字典序升序排序，这样后续 DFS 生成的句子天然有序。
+// 将 text 按空格拆分为单词数组 sentence，使用 DFS 逐词位回溯：若当前词不在近义词表中则原样保留，否则依次枚举其所在同义词组的所有单词递归下一位置。
+//
+// 【图示推演】
+// synonyms = [[happy,joy],[sad,sorrow],[joy,cheerful]]
+// 并查集分组并排序: {cheerful, happy, joy}, {sad, sorrow}
+// text = 「I am happy ... sad」 -> DFS 逐位展开 3 x 2 = 6 个按字典序排列的句子
+//
+// 【复杂度分析】
+// 时间复杂度：O(M log M + K * L)，其中 M 为近义词总数，K 为生成句子总数，L 为句子长度。
+// 空间复杂度：O(M + L)，用于并查集、分组表与回溯路径（不含返回值）。
+// ============================================================================
+
 type unionFind struct {
 	p, size []int
 }
@@ -48,6 +66,7 @@ func generateSentences(synonyms [][]string, text string) (ans []string) {
 	}
 	uf := newUnionFind(len(words))
 	for _, pairs := range synonyms {
+		// 通过并查集合并所有近义词对
 		uf.union(d[pairs[0]], d[pairs[1]])
 	}
 	g := make([][]int, len(words))
@@ -55,6 +74,7 @@ func generateSentences(synonyms [][]string, text string) (ans []string) {
 		g[uf.find(i)] = append(g[uf.find(i)], i)
 	}
 	for i := range g {
+		// 按字典序对每个同义词组排序
 		sort.Slice(g[i], func(a, b int) bool { return words[g[i][a]] < words[g[i][b]] })
 	}
 	t := []string{}
@@ -71,6 +91,7 @@ func generateSentences(synonyms [][]string, text string) (ans []string) {
 			t = t[:len(t)-1]
 			return
 		} else {
+			// DFS 回溯枚举当前词所在同义词组的全部替换方案
 			for _, j := range g[uf.find(d[sentences[i]])] {
 				t = append(t, words[j])
 				dfs(i + 1)

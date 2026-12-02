@@ -1,13 +1,39 @@
+// clang-format off
+// ============================================================================
+// 1714. 数组中特殊等间距元素的和 - 方法一：分块（根号分治 + 后缀和预处理）
+//
+// 【算法思路】
+// 设数组长度为 n，取阈值 m = floor(sqrt(n)) 将查询按步长 y 分为两类：
+// 1. 小步长 (y <= m)：预处理二维后缀和表 suf[i][j]，表示从下标 j 出发、步长为 i 的元素和，查询时直接 O(1) 查表返回 suf[y][x]。
+// 2. 大步长 (y > m)：每次跳转步长超过 sqrt(n)，最多累加 sqrt(n) 个元素，直接按步长暴力扫描求和并取模。
+//
+// 【图示推演】
+// 例：nums = [0, 1, 2, 3, 4, 5, 6, 7], n = 8, m = floor(sqrt(8)) = 2
+// 预处理步长 i = 2 的后缀和（从右向左递推 suf[2][j] = suf[2][min(n, j+2)] + nums[j]）：
+//   j:      0   1   2   3   4   5   6   7
+//   nums:   0   1   2   3   4   5   6   7
+//   suf[2]: 12  16  12  15  10  12  6   7
+// 查询 [4, 2]：y=2 <= m -> 直接查表 suf[2][4] = 10
+// 查询 [0, 3]：y=3 > m  -> 暴力步进 j = 0, 3, 6 -> 0 + 3 + 6 = 9
+//
+// 【复杂度分析】
+// - 时间复杂度：O((n + q) * sqrt(n))，预处理耗时 O(n * sqrt(n))，每次大步长查询耗时 O(sqrt(n))，q 为查询次数。
+// - 空间复杂度：O(n * sqrt(n))，用于存储步长 1..sqrt(n) 的后缀和数组 suf。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     vector<int> solve(vector<int>& nums, vector<vector<int>>& queries) {
         int n = nums.size();
+        // 取根号分治阈值 m = floor(sqrt(n))
         int m = (int) sqrt(n);
         const int mod = 1e9 + 7;
         int suf[m + 1][n + 1];
         memset(suf, 0, sizeof(suf));
         for (int i = 1; i <= m; ++i) {
             for (int j = n - 1; ~j; --j) {
+                // 逆序递推：当前元素加上向后跳步长 i 后的后缀和
                 suf[i][j] = (suf[i][min(n, j + i)] + nums[j]) % mod;
             }
         }
@@ -15,10 +41,12 @@ public:
         for (auto& q : queries) {
             int x = q[0], y = q[1];
             if (y <= m) {
+                // 小步长查询直接 O(1) 读取预处理后缀和
                 ans.push_back(suf[y][x]);
             } else {
                 int s = 0;
                 for (int i = x; i < n; i += y) {
+                    // 大步长查询直接按步长 y 暴力累加并取模
                     s = (s + nums[i]) % mod;
                 }
                 ans.push_back(s);

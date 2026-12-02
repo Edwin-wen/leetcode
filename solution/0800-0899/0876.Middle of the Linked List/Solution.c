@@ -1,3 +1,26 @@
+// clang-format off
+// ============================================================================
+// 876. 链表的中间结点 - 方法一：快慢指针
+//
+// 【算法思路】
+// 定义快慢指针 fast 和 slow，初始均指向链表头结点 head。
+// 每轮循环中，快指针 fast 前进两步，慢指针 slow 前进一步；当 fast 为空或 fast.next 为空时循环终止。
+// 由于快指针速度是慢指针的两倍，当快指针到达链表末尾时，慢指针恰好停在中间结点（偶数长度时恰好停在第二个中间结点）。
+//
+// 【图示推演】
+// 示例（偶数长度）：1 -> 2 -> 3 -> 4 -> 5 -> 6 -> null
+// 初始：slow=1, fast=1
+// 第1步：slow=2, fast=3
+// 第2步：slow=3, fast=5
+// 第3步：slow=4, fast=null（循环结束）
+// 返回 slow = 节点 4（第二个中间结点）
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n)，其中 n 为链表长度，只需遍历一次链表。
+// - 空间复杂度：O(1)，仅使用两个指针变量。
+// ============================================================================
+// clang-format on
+
 /**
  * Definition for singly-linked list.
  * struct ListNode {
@@ -7,11 +30,14 @@
  */
 
 struct ListNode* middleNode(struct ListNode* head) {
+    // 初始化快慢指针均指向链表头结点
     struct ListNode* fast = head;
     struct ListNode* slow = head;
+    // 快指针每次走两步、慢指针每次走一步，直到快指针到达末尾
     while (fast && fast->next) {
         fast = fast->next->next;
         slow = slow->next;
     }
+    // 快指针到尾时，慢指针恰好指向中间结点
     return slow;
 }

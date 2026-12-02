@@ -1,3 +1,20 @@
+// ============================================================================
+// 795. 区间子数组个数 - 方法二：单调栈 + 贡献法
+// 【算法思路】
+// 枚举每个元素 nums[i] 作为子数组最大值的贡献：用单调递减栈分别求出左侧第一个严格大于 nums[i] 的下标 l[i]，以及右侧第一个大于等于 nums[i] 的下标 r[i]。
+// 左右边界一侧严格、一侧非严格，确保含有相同最大值的子数组只被最左侧的最大值统计一次，不重不漏。
+// 当 left <= nums[i] <= right 时，以 nums[i] 为最大值的子数组共有 (i - l[i]) * (r[i] - i) 个，全部累加即为答案。
+// 【图示推演】
+// 以 nums = [2, 1, 4, 3], left = 2, right = 3 为例：
+//   l = [-1, 0, -1, 2], r = [2, 2, 4, 4]
+//   i=0 (v=2 在 [2,3]): (0 - (-1)) * (2 - 0) = 2  ([2], [2,1])
+//   i=3 (v=3 在 [2,3]): (3 - 2) * (4 - 3) = 1     ([3])
+//   总计 2 + 1 = 3。
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个元素最多入栈出栈各两次。
+// 空间复杂度：O(n)，用于存储左右边界数组 l、r 和单调栈。
+// ============================================================================
+
 func numSubarrayBoundedMax(nums []int, left int, right int) (ans int) {
 	n := len(nums)
 	l := make([]int, n)
@@ -7,6 +24,7 @@ func numSubarrayBoundedMax(nums []int, left int, right int) (ans int) {
 	}
 	stk := []int{}
 	for i, v := range nums {
+		// 维护单调递减栈，找到左侧第一个严格大于 v 的下标 l[i]
 		for len(stk) > 0 && nums[stk[len(stk)-1]] <= v {
 			stk = stk[:len(stk)-1]
 		}
@@ -18,6 +36,7 @@ func numSubarrayBoundedMax(nums []int, left int, right int) (ans int) {
 	stk = []int{}
 	for i := n - 1; i >= 0; i-- {
 		v := nums[i]
+		// 反向维护单调栈，找到右侧第一个大于等于 v 的下标 r[i]
 		for len(stk) > 0 && nums[stk[len(stk)-1]] < v {
 			stk = stk[:len(stk)-1]
 		}
@@ -28,6 +47,7 @@ func numSubarrayBoundedMax(nums []int, left int, right int) (ans int) {
 	}
 	for i, v := range nums {
 		if left <= v && v <= right {
+			// 若当前元素在 [left, right] 内，累加其作为最大值的子数组贡献
 			ans += (i - l[i]) * (r[i] - i)
 		}
 	}

@@ -1,3 +1,26 @@
+// ============================================================================
+// 25. K 个一组翻转链表 - 方法一：模拟
+//
+// 【算法思路】
+// 引入虚拟头节点 dummy，令 pre 始终指向待翻转分组的前驱节点。
+// 每轮从 pre 出发向后探测 k 步定位当前组尾节点 cur：若途中遇到空指针说明不足 k 个，保持原序直接返回 dummy->next。
+// 若凑满 k 个，则记录组头 node 与下一组入口 nxt，断开 cur->next 后翻转该段，并将翻转后的新头接回 pre->next、原组头 node（现为组尾）接向 nxt，最后令 pre = node。
+//
+// 【图示推演】
+// dummy -> 1 -> 2 -> 3 -> 4 -> 5, k = 2   (pre = dummy)
+//   1) 探测 k=2 步: cur = 2, 记录 node = 1, nxt = 3
+//   2) 断开并翻转 [1->2]: 得到 2 -> 1
+//   3) 重接: pre->next = 2, node(1)->next = nxt(3) => dummy->2->1->3->4->5
+//   4) 推进 pre = 1, 下一轮翻转 [3->4], 最后剩余 [5] 不足 2 个直接返回
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个节点在探测阶段与翻转阶段各被访问常数次。
+// 空间复杂度：O(1)，仅使用有限个指针变量完成原地链表翻转。
+//
+// 【语言实现说明】
+// Rust 版本用所有权拆段实现模拟：探测 k-1 步定位当前组第 k 个节点并 take() 出后续链表，翻转当前段后再沿链表走到段尾作为新的 pre。
+// ============================================================================
+
 // Definition for singly-linked list.
 // #[derive(PartialEq, Eq, Clone, Debug)]
 // pub struct ListNode {
@@ -16,6 +39,7 @@
 // }
 impl Solution {
     pub fn reverse_k_group(head: Option<Box<ListNode>>, k: i32) -> Option<Box<ListNode>> {
+        // 所有权迭代翻转链表辅助函数
         fn reverse(head: Option<Box<ListNode>>) -> Option<Box<ListNode>> {
             let mut head = head;
             let mut pre = None;
@@ -32,19 +56,23 @@ impl Solution {
         let mut cur = head;
         while cur.is_some() {
             let mut q = &mut cur;
+            // 从 cur 出发再走 k - 1 步定位第 k 个节点 q
             for _ in 0..k - 1 {
                 if q.is_none() {
                     break;
                 }
                 q = &mut q.as_mut().unwrap().next;
             }
+            // 若不足 k 个节点，将剩余链表原样接回 pre 后直接返回
             if q.is_none() {
                 pre.as_mut().unwrap().next = cur;
                 return dummy.unwrap().next;
             }
 
+            // 使用 take() 切下第 k 个节点之后的剩余链表 b，隔离当前组
             let b = q.as_mut().unwrap().next.take();
             pre.as_mut().unwrap().next = reverse(cur);
+            // 翻转后将 pre 顺着已接上的翻转段走到末尾，准备处理下一组
             while pre.is_some() && pre.as_mut().unwrap().next.is_some() {
                 pre = &mut pre.as_mut().unwrap().next;
             }

@@ -1,3 +1,22 @@
+// ============================================================================
+// 85. 最大矩形：单调栈
+//
+// 【算法思路】
+// 枚举矩阵的每一行作为矩形底边：定义 heights[j] 为从当前行第 j 列向上连续出现字符「1」的个数（遇到「0」则归零，遇到「1」则累加 1）。
+// 这样每一行都等价于第 84 题的一维柱状图最大矩形问题，直接调用单调栈在 O(n) 时间内求出以当前行为底的最大矩形面积，对所有行取最大值即可。
+//
+// 【图示推演】
+// 示例：matrix 前三行如下
+// 行0: [1, 0, 1, 0, 0] -> heights=[1, 0, 1, 0, 0] -> 最大矩形=1
+// 行1: [1, 0, 1, 1, 1] -> heights=[2, 0, 2, 1, 1] -> 最大矩形=3
+// 行2: [1, 1, 1, 1, 1] -> heights=[3, 1, 3, 2, 2] -> 最大矩形=6 (高2x宽3)
+// 行3: [1, 0, 0, 1, 0] -> heights=[4, 0, 0, 3, 0] -> 最大矩形=4
+// 综合所有行，最大面积为 6
+//
+// 【复杂度分析】
+// 时间复杂度：O(mn)，共 m 行，每行更新高度并运行一次 O(n) 单调栈；空间复杂度：O(n)。
+// ============================================================================
+
 public class Solution {
     public int MaximalRectangle(char[][] matrix) {
         int n = matrix[0].Length;
@@ -5,6 +24,7 @@ public class Solution {
         int ans = 0;
 
         foreach (var row in matrix) {
+            // 按列维护以当前行为底的连续「1」高度数组 heights
             for (int j = 0; j < n; ++j) {
                 if (row[j] == '1') {
                     heights[j] += 1;
@@ -12,6 +32,7 @@ public class Solution {
                     heights[j] = 0;
                 }
             }
+            // 复用柱状图最大矩形算法计算当前行对应的最大面积
             ans = Math.Max(ans, LargestRectangleArea(heights));
         }
 
@@ -27,9 +48,11 @@ public class Solution {
         Array.Fill(right, n);
 
         for (int i = 0; i < n; ++i) {
+            // 当前柱高不高于栈顶时，确定栈顶柱子的右边界为 i
             while (stk.Count > 0 && heights[stk.Peek()] >= heights[i]) {
                 right[stk.Pop()] = i;
             }
+            // 栈顶即为当前柱左侧最近更矮柱，栈空则边界为 -1
             left[i] = stk.Count == 0 ? -1 : stk.Peek();
             stk.Push(i);
         }

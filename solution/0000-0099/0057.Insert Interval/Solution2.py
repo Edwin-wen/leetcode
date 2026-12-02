@@ -1,3 +1,21 @@
+# ============================================================================
+# 57.  插入区间 - 方法二：一次遍历
+#
+# 【算法思路】
+# 原列表 intervals 本身已按左端点升序且互不重叠，因此无需再次排序，一次线性扫描即可完成插入与合并。
+# 维护待插入区间 [st, ed]（初始为 newInterval）及布尔标志 insert：遇到完全在右侧的区间（ed < s）时，若尚未插入则先放入 [st, ed] 并置位 insert，再放当前区间；遇到完全在左侧的区间（e < st）时直接放入当前区间；否则两者重叠，合并更新 st = min(st, s), ed = max(ed, e)。最后若仍未插入则补入 [st, ed]。
+#
+# 【图示推演】
+# 以 intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8] 为例：
+# [1,2]: e(2) < st(4)，完全在左 -> 写入 [1,2]
+# [3,5], [6,7], [8,10]: 均与 [st,ed] 相交 -> 依次融合为 [3,8] -> [3,8] -> [3,10]
+# [12,16]: ed(10) < s(12)，完全在右 -> 先写入合并后的 [3,10] (insert=true)，再写入 [12,16]
+#
+# 【复杂度分析】
+# 时间复杂度 O(n)：仅单次线性遍历原区间列表。
+# 空间复杂度 O(1)：除返回结果外仅使用常数个端点与状态变量。
+# ============================================================================
+
 class Solution:
     def insert(
         self, intervals: list[list[int]], newInterval: list[int]
@@ -6,16 +24,20 @@ class Solution:
         ans = []
         insert = False
         for s, e in intervals:
+            # 当前区间在 [st, ed] 右侧，说明重叠阶段结束，首次触发时先写入 [st, ed]
             if ed < s:
                 if not insert:
                     ans.append([st, ed])
                     insert = True
                 ans.append([s, e])
+            # 当前区间在 [st, ed] 左侧且互不相交，直接保留
             elif e < st:
                 ans.append([s, e])
             else:
+                # 两区间重叠，融合为更宽的 [st, ed]
                 st = min(st, s)
                 ed = max(ed, e)
+        # 循环结束后若仍未插入 [st, ed]，将其追加到末尾
         if not insert:
             ans.append([st, ed])
         return ans
