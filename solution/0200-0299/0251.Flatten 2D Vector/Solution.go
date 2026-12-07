@@ -1,6 +1,47 @@
 // ============================================================================
 // 251. 展开二维向量 - 方法一：双指针惰性定位
 //
+// 【题目描述】
+// 请设计并实现一个能够展开二维向量的迭代器。该迭代器需要支持 next 和 hasNext 两种操作。
+//
+// 实现 Vector2D 类：
+//
+// - Vector2D(int[][] vec) 使用二维向量 vec 初始化对象
+//
+// - next() 从二维向量返回下一个元素并将指针移动到下一个位置。你可以假设对 next 的所有调用都是合法的。
+//
+// - hasNext() 当向量中还有元素返回 true，否则返回 false。
+//
+// 示例 1：
+//
+// 输入：
+// ["Vector2D", "next", "next", "next", "hasNext", "hasNext", "next", "hasNext"]
+// [[[[1, 2], [3], [4]]], [], [], [], [], [], [], []]
+// 输出：
+// [null, 1, 2, 3, true, true, 4, false]
+//
+// 解释：
+// Vector2D vector2D = new Vector2D([[1, 2], [3], [4]]);
+// vector2D.next(); // return 1
+// vector2D.next(); // return 2
+// vector2D.next(); // return 3
+// vector2D.hasNext(); // return True
+// vector2D.hasNext(); // return True
+// vector2D.next(); // return 4
+// vector2D.hasNext(); // return False
+//
+// 提示：
+//
+// - 0 <= vec.length <= 200
+//
+// - 0 <= vec[i].length <= 500
+//
+// - -500 <= vec[i][j] <= 500
+//
+// - 最多调用 next 和 hasNext 10^5 次。
+//
+// 进阶：尝试在代码中仅使用 C++ 提供的迭代器 或 Java 提供的迭代器。
+//
 // 【算法思路】
 // 不预先展开整个二维数组，而是维护行指针 i 与列指针 j（初始均为 0），直接迭代原二维数组。
 // 编写辅助方法 forward()：当 i 未越界且当前列下标 j 已达到第 i 行的长度时（包括空行 vec[i].length == 0 的情况），将 i 下移一行并将 j 重置为 0，直到 (i, j) 停在有效元素或完全越界为止。

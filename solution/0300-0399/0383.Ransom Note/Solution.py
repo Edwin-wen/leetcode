@@ -1,6 +1,34 @@
 # ============================================================================
 # 383. 赎金信 - 方法一：字符频次统计
 #
+# 【题目描述】
+# 给你两个字符串：ransomNote 和 magazine ，判断 ransomNote 能不能由 magazine 里面的字符构成。
+#
+# 如果可以，返回 true ；否则返回 false 。
+#
+# magazine 中的每个字符只能在 ransomNote 中使用一次。
+#
+# 示例 1：
+#
+# 输入：ransomNote = "a", magazine = "b"
+# 输出：false
+#
+# 示例 2：
+#
+# 输入：ransomNote = "aa", magazine = "ab"
+# 输出：false
+#
+# 示例 3：
+#
+# 输入：ransomNote = "aa", magazine = "aab"
+# 输出：true
+#
+# 提示：
+#
+# - 1 <= ransomNote.length, magazine.length <= 10^5
+#
+# - ransomNote 和 magazine 由小写英文字母组成
+#
 # 【算法思路】
 # 判断 ransomNote 能否由 magazine 中的字符（每个最多用一次）拼成，等价于：
 # ransomNote 中每种小写字母的出现次数都不超过 magazine 中该字母的出现次数。

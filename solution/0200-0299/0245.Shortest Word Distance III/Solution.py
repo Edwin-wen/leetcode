@@ -1,6 +1,31 @@
 # ============================================================================
 # 245. 最短单词距离 III - 方法一：分情况讨论 + 单次遍历
 #
+# 【题目描述】
+# 给定一个字符串数组 wordsDict 和两个字符串 word1 和 word2 ，返回这两个单词在列表中出现的最短距离。
+#
+# 注意：word1 和 word2 是有可能相同的，并且它们将分别表示为列表中 两个独立的单词 。
+#
+# 示例 1：
+#
+# 输入：wordsDict = ["practice", "makes", "perfect", "coding", "makes"], word1 = "makes", word2 = "coding"
+# 输出：1
+#
+# 示例 2：
+#
+# 输入：wordsDict = ["practice", "makes", "perfect", "coding", "makes"], word1 = "makes", word2 = "makes"
+# 输出：3
+#
+# 提示：
+#
+# - 1 <= wordsDict.length <= 10^5
+#
+# - 1 <= wordsDict[i].length <= 10
+#
+# - wordsDict[i] 由小写英文字母组成
+#
+# - word1 和 word2 都在 wordsDict 中
+#
 # 【算法思路】
 # 本题允许 word1 == word2，因此按两词是否相等分为两种情况处理：
 # 1. 当 word1 == word2 时，最短距离即同一个单词相邻两次出现下标的最小差值，只需维护上一次出现的下标 j，每次再遇到该词时计算 i - j 更新答案并刷新 j。

@@ -1,6 +1,36 @@
 # ============================================================================
 # 1258. 近义词句子 - 方法一：并查集 + DFS
 #
+# 【题目描述】
+# 给你一个近义词表 synonyms 和一个句子 text ， synonyms 表中是一些近义词对 ，你可以将句子 text 中每个单词用它的近义词来替换。
+#
+# 请你找出所有用近义词替换后的句子，按 字典序排序 后返回。
+#
+# 示例 1：
+#
+# 输入：
+# synonyms = [["happy","joy"],["sad","sorrow"],["joy","cheerful"]],
+# text = "I am happy today but was sad yesterday"
+# 输出：
+# ["I am cheerful today but was sad yesterday",
+# "I am cheerful today but was sorrow yesterday",
+# "I am happy today but was sad yesterday",
+# "I am happy today but was sorrow yesterday",
+# "I am joy today but was sad yesterday",
+# "I am joy today but was sorrow yesterday"]
+#
+# 提示：
+#
+# - 0 <= synonyms.length <= 10
+#
+# - synonyms[i].length == 2
+#
+# - synonyms[0] != synonyms[1]
+#
+# - 所有单词仅包含英文字母，且长度最多为 10 。
+#
+# - text 最多包含 10 个单词，且单词间用单个空格分隔开。
+#
 # 【算法思路】
 # 近义关系具有传递性，因此所有近义词构成若干个等价类（连通分量）。先收集 synonyms 中出现的所有不重复单词并编号，用并查集将每一对近义词合并。
 # 按并查集根节点将同义词分组到 g[root] 中，并将每个连通分量内的单词按字典序升序排序，这样后续 DFS 生成的句子天然有序。

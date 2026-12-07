@@ -2,6 +2,47 @@
 // ============================================================================
 // 126. 单词接龙 II - 方法一：BFS 建前驱图 + DFS 回溯
 //
+// 【题目描述】
+// 按字典 wordList 完成从单词 beginWord 到单词 endWord 转化，一个表示此过程的 转换序列 是形式上像 beginWord -> s_1 -> s_2 -> ... -> s_k 这样的单词序列，并满足：
+//
+// - 每对相邻的单词之间仅有单个字母不同。
+//
+// - 转换过程中的每个单词 s_i（1 <= i <= k）必须是字典 wordList 中的单词。注意，beginWord 不必是字典 wordList 中的单词。
+//
+// - s_k == endWord
+//
+// 给你两个单词 beginWord 和 endWord ，以及一个字典 wordList 。请你找出并返回所有从 beginWord 到 endWord 的 最短转换序列 ，如果不存在这样的转换序列，返回一个空列表。每个序列都应该以单词列表 [beginWord, s_1, s_2, ..., s_k] 的形式返回。
+//
+// 示例 1：
+//
+// 输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log","cog"]
+// 输出：[["hit","hot","dot","dog","cog"],["hit","hot","lot","log","cog"]]
+// 解释：存在 2 种最短的转换序列：
+// "hit" -> "hot" -> "dot" -> "dog" -> "cog"
+// "hit" -> "hot" -> "lot" -> "log" -> "cog"
+//
+// 示例 2：
+//
+// 输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log"]
+// 输出：[]
+// 解释：endWord "cog" 不在字典 wordList 中，所以不存在符合要求的转换序列。
+//
+// 提示：
+//
+// - 1 <= beginWord.length <= 5
+//
+// - endWord.length == beginWord.length
+//
+// - 1 <= wordList.length <= 500
+//
+// - wordList[i].length == beginWord.length
+//
+// - beginWord、endWord 和 wordList[i] 由小写英文字母组成
+//
+// - beginWord != endWord
+//
+// - wordList 中的所有单词 互不相同
+//
 // 【算法思路】
 // 题目要求输出所有从 beginWord 到 endWord 的最短转换序列，且同层可能存在多个父词通往同一个子词。
 // 先使用单向按层 BFS：维护 dist 记录每个词首次到达的最短步数，prev 记录构成最短路径的所有前驱词集合。扩展词 t 时，若 t 尚未访问则从可用词集 words 中移除并入队；若 t 已在当前同一层 step 访问过（dist[t] == step），则仅将当前父词 p 补充进 prev[t]，既不漏掉多条最短路径也不重复入队。
