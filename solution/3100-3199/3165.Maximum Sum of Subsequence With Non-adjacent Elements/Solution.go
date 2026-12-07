@@ -1,3 +1,24 @@
+// ============================================================================
+// 3165. 不包含相邻元素的子序列的最大和 - 方法一：线段树
+//
+// 【算法思路】
+// 每次单点修改后需要快速求整个数组不包含相邻元素的子序列最大和（类似动态打家劫舍），适合用线段树维护区间 DP 状态。
+// 每个线段树节点维护四个状态：s00（不选左端、不选右端）、s01（不选左端、可选右端）、s10（可选左端、不选右端）、s11（可选左端、可选右端）。合并左右子区间时，保证左子区间右端点与右子区间左端点不同时被选即可 O(1) pushup。每次单点修改后取根节点 s11 累加并取模。
+//
+// 【图示推演】
+// 示例：nums = [3, 5, 9], queries = [[1, -2], [0, -3]]
+//   叶子初始化：s11 = max(0, v)，其余 s00 = s01 = s10 = 0
+//   查询 1：nums[1] = -2 -> 数组 [3, -2, 9]
+//     左半 [3, -2]：s10 = 3, s11 = 3；右半 [9]：s11 = 9
+//     合并根节点 s11 = max(left.s10 + right.s11, left.s11 + right.s01) = max(3+9, 3+0) = 12
+//   查询 2：nums[0] = -3 -> 数组 [-3, -2, 9] -> 根节点 s11 = 9
+//   累计答案 = (12 + 9) % (10^9+7) = 21
+//
+// 【复杂度分析】
+// 时间复杂度：O((n + q) log n)，建树初始化 O(n log n)，每次单点修改与查询 O(log n)。
+// 空间复杂度：O(n)，线段树节点数组大小约为 4n。
+// ============================================================================
+
 type Node struct {
 	l, r               int
 	s00, s01, s10, s11 int
@@ -46,6 +67,7 @@ func (st *SegmentTree) query(u, l, r int) int {
 func (st *SegmentTree) pushup(u int) {
 	left := st.tr[u<<1]
 	right := st.tr[u<<1|1]
+	// pushup 合并左右子树状态，避免左区间右端与右区间左端同时被选
 	st.tr[u].s00 = max(left.s00+right.s10, left.s01+right.s00)
 	st.tr[u].s01 = max(left.s00+right.s11, left.s01+right.s01)
 	st.tr[u].s10 = max(left.s10+right.s10, left.s11+right.s00)
@@ -54,6 +76,7 @@ func (st *SegmentTree) pushup(u int) {
 
 func (st *SegmentTree) modify(u, x, v int) {
 	if st.tr[u].l == st.tr[u].r {
+		// 叶子节点可为空子序列，s11 = max(0, v)
 		st.tr[u].s11 = max(0, v)
 		return
 	}
@@ -74,6 +97,7 @@ func maximumSumSubsequence(nums []int, queries [][]int) (ans int) {
 	}
 	const mod int = 1e9 + 7
 	for _, q := range queries {
+		// 执行单点修改并累加根节点 s11 到答案
 		tree.modify(1, q[0]+1, q[1])
 		ans = (ans + tree.query(1, 1, n)) % mod
 	}

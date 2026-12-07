@@ -1,3 +1,22 @@
+// clang-format off
+// ============================================================================
+// 3525. 求出数组的 X 值 II - 方法一：线段树
+// 【算法思路】
+// 每次查询先持久化修改 nums[index] = value，再强制移除前缀 nums[0..start-1]，之后可移除任意后缀，因此等价于统计区间 [start, n-1] 中有多少非空前缀的乘积模 k 等于 x。
+// 由于 k <= 5 且支持单点修改与区间查询，使用线段树维护每个区间的信息：prod 表示整个区间的元素乘积模 k，cnt[r] 表示该区间内乘积模 k 为 r 的非空前缀个数。
+// 合并左右子区间 a 和 b 时：c.prod = (a.prod * b.prod) % k；左区间前缀直接继承 a.cnt，跨过左区间到达右区间的前缀则将 b.cnt[r] 累加到 c.cnt[(a.prod * r) % k]。
+// 【图示推演】
+// 设 k = 3，左区间 a = [1, 2] (prod=2, cnt=[0,1,1])，右区间 b = [2, 4] (prod=2, cnt=[0,0,2])：
+// 1. 合并整段乘积：c.prod = (2 * 2) % 3 = 1
+// 2. 继承左段前缀：c.cnt = [0, 1, 1]
+// 3. 合并右段前缀：r=2 时 (2 * 2) % 3 = 1，c.cnt[1] += b.cnt[2](2) -> c.cnt = [0, 3, 1]
+// 4. 查询 [start+1, n] 后直接读取返回结点的 cnt[x] 即可
+// 【复杂度分析】
+// 时间复杂度：O((n + q) * k * log n)，建树 O(n * k)，每次修改与查询耗时 O(k * log n)。
+// 空间复杂度：O(n * k)，线段树节点数组占用 4n 个节点。
+// ============================================================================
+// clang-format on
+
 class Node {
 public:
     int l = 0, r = 0;
@@ -38,6 +57,7 @@ public:
         int mid = (tr[u].l + tr[u].r) >> 1;
         if (r <= mid) {
             return query(u << 1, l, r);
+        // 单点修改叶子节点，重置其乘积与前缀余数计数
         }
         if (l > mid) {
             return query(u << 1 | 1, l, r);
@@ -49,11 +69,13 @@ private:
     int k;
     vector<Node> tr;
 
+    // 合并左右子区间：左段前缀直接复制，右段前缀乘以左段总积后映射
     Node merge(const Node& a, const Node& b) {
         Node c;
         c.prod = a.prod * b.prod % k;
         memcpy(c.cnt, a.cnt, sizeof(c.cnt));
         for (int r = 0; r < k; ++r) {
+            // 跨区间前缀余数为 (a.prod * r) % k，累加右段对应计数
             c.cnt[a.prod * r % k] += b.cnt[r];
         }
         return c;
@@ -90,6 +112,7 @@ public:
         ans.reserve(queries.size());
         for (auto& q : queries) {
             tree.modify(1, q[0] + 1, q[1]);
+            // 先单点修改，再查询区间 [start+1, n] 中余数为 q[3] 的前缀数
             ans.push_back(tree.query(1, q[2] + 1, n).cnt[q[3]]);
         }
         return ans;

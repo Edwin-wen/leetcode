@@ -1,3 +1,23 @@
+// ============================================================================
+// 3704. 统计和为 N 的无零数对 - 方法一：数位 DP
+//
+// 【算法思路】
+// 1. 将 n 拆分为从低位到高位的十进制数字数组 digits，并在最高位额外补一个 0 用于吸收可能产生的最终进位。
+// 2. 定义状态 dp[carry][aliveA][aliveB] 表示处理到当前位时，来自低位的进位为 carry，且加数 a、b 是否仍未结束（alive=1 表示继续填 1..9 或在 pos>0 时结束变为前导 0；alive=0 表示已结束只能填 0）的方案数。
+// 3. 逐位枚举当前位 da、db 及其下一状态 na、nb，仅当 (da + db + carry) % 10 == digits[pos] 时转移至下一位的进位 (da + db + carry) / 10；最终所有位处理完后，返回 dp[0][0][0]。
+//
+// 【图示推演】
+// 示例: n = 11 -> digits = [1, 1, 0] (低位到高位)
+//   初始: dp[carry=0][aliveA=1][aliveB=1] = 1
+//   pos=0 (target=1): (da,db) 可选 (2,9),(3,8),...,(9,2) 共 8 组 -> 均产生 carry=1, alive=(1,1)
+//   pos=1 (target=1): carry=1, 仅 (0,0) 使 (0+0+1)%10=1 且结束两数 -> ndp[0][0][0] = 8
+//   pos=2 (target=0): carry=0, alive=(0,0) 保持 -> 返回 dp[0][0][0] = 8
+//
+// 【复杂度分析】
+// 时间复杂度：O(L * 10^2)，其中 L = O(log10 n) 为 n 的十进制位数，每位状态数常数级（8 个）。
+// 空间复杂度：O(L)，存储数字数组 digits，DP 状态数组为常数大小 2x2x2。
+// ============================================================================
+
 func countNoZeroPairs(n int64) int64 {
 	trivanople := n
 	s := []byte(strconv.FormatInt(trivanople, 10))
@@ -8,6 +28,7 @@ func countNoZeroPairs(n int64) int64 {
 	}
 	digits[m] = 0
 
+	// 滚动数组 dp[carry][aliveA][aliveB] 记录当前位各状态的方案数
 	var dp [2][2][2]int64
 	dp[0][1][1] = 1
 
@@ -23,6 +44,7 @@ func countNoZeroPairs(n int64) int64 {
 					}
 					var A [10][2]int
 					aLen := 0
+					// 若 a 仍未结束，可填 1..9 继续，或在非最低位时填 0 结束
 					if aliveA == 1 {
 						for d := 1; d <= 9; d++ {
 							A[aLen][0] = d
@@ -64,6 +86,7 @@ func countNoZeroPairs(n int64) int64 {
 						for bi := 0; bi < bLen; bi++ {
 							db, nb := B[bi][0], B[bi][1]
 							sum := da + db + carry
+							// 仅保留满足当前位加法结果的组合并转移到新进位状态
 							if sum%10 != target {
 								continue
 							}

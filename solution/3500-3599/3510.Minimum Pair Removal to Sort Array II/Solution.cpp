@@ -1,9 +1,30 @@
+// clang-format off
+// ============================================================================
+// 3510. 移除最小数对使数组有序 II - 方法一：有序集合
+// 【算法思路】
+// 当 n <= 10^5 时不能每轮线性扫描。维护两个有序集合和一个逆序计数器：sl 按 (相邻和 s, 左下标 i) 排序以 O(log n) 取出最小且最左的相邻对；idx 维护当前所有存活下标以 O(log n) 定位前驱 h 与后继 j、k；inv 统计当前相邻逆序对（arr[u] > arr[v]）的数量，inv == 0 即有序。
+// 每次弹出 sl 最小元素 (s, i) 并定位其存活右邻居 j：先扣除 (i, j) 原本可能贡献的逆序数；若 i 有左邻居 h，则先从 sl 移除旧对 (arr[h]+arr[i], h) 并更新逆序变化，再插入新对 (arr[h]+s, h)。
+// 同理，若 j 有右邻居 k，则从 sl 移除旧对 (arr[j]+arr[k], j) 并更新逆序变化，再插入新对 (s+arr[k], i)；最后令 arr[i] = s 并从 idx 中删除 j，重复直到 inv == 0。
+// 【图示推演】
+// 以 nums = [5, 2, 3, 1] 为例：
+//   初始：idx={0,1,2,3}, inv=2 (5>2, 3>1), sl={(4,2), (5,1), (7,0)}
+//   第 1 轮：弹出 (4,2)，j=3 -> 3>1 故 inv=1；左邻 h=1(值2)：删 (5,1) 插 (6,1)；
+//            arr[2]=4, 删 idx 中 3 -> idx={0,1,2}, sl={(6,1), (7,0)}, inv=1
+//   第 2 轮：弹出 (6,1)，j=2 -> 2<4 inv 不变；左邻 h=0(值5)：5>2 减 inv=0，5<6 不加；
+//            inv == 0 停止，返回 2。
+// 【复杂度分析】
+// 时间复杂度：O(n log n)，最多合并 n - 1 次，每次在有序集合中进行常数次增删与前驱后继查询。
+// 空间复杂度：O(n)，用于存储两个有序集合 sl、idx 及数组 arr。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     int minimumPairRemoval(vector<int>& nums) {
         int n = nums.size();
         int inv = 0;
 
+        // sl 按 (相邻和, 左下标) 有序存储所有相邻对，idx 维护当前存活下标
         set<pair<long long, int>> sl;
         set<int> idx;
         vector<long long> arr(nums.begin(), nums.end());
@@ -21,6 +42,7 @@ public:
         while (inv > 0) {
             ++ans;
 
+            // 取出和最小且最靠左的相邻对 (s, i)，并定位其存活右邻居 j
             auto it = sl.begin();
             long long s = it->first;
             int i = it->second;
@@ -34,6 +56,7 @@ public:
             }
 
             auto i_it = idx.find(i);
+            // 更新左邻居 h 与新合并元素 i 的相邻对及逆序数 inv
             if (i_it != idx.begin()) {
                 auto h_it = prev(i_it);
                 int h = *h_it;
@@ -50,6 +73,7 @@ public:
             }
 
             auto k_it = next(j_it);
+            // 更新新合并元素 i 与右邻居 k 的相邻对及逆序数 inv，随后删除下标 j
             if (k_it != idx.end()) {
                 int k = *k_it;
 

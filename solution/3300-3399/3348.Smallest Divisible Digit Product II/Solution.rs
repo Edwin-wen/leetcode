@@ -1,3 +1,19 @@
+// ============================================================================
+// 3348. 最小可整除数位乘积 II - 方法一：质因数分解 + 贪心从右向左构造
+// 【算法思路】
+// 数位 1~9 仅含质因子 2, 3, 5, 7；若 t 除尽 2, 3, 5, 7 后仍大于 1，则无解返回 「-1」。
+// 将所需质因子 (c2, c3, c5, c7) 贪心打包为最少个数的数位（优先凑 8、9、6、4），按升序排列即为最小字典序后缀；若所需最少位数大于 len(num)，直接返回该数。
+// 否则若 num 无 0 且已满足 t 的质因子需求则直接返回 num；再从右向左（且不超过第一个 '0' 的位置）枚举要增大的位置 i 及更大的数字 bigger，计算剩余所需质因子打包后的最少位数，若不超过右侧空位数 space，则在中间补 '1' 并拼上升序后缀即可；若无法在原长度内构造，则长度加 1 并在高位补 '1'。
+// 【图示推演】
+// 示例：num = 「1234」, t = 256 = 2^8
+// 打包 2^8：8*8*4 -> 最少 3 位 「488」 <= 4 位
+// 从右向左尝试：i=3(4) 与 i=2(3) 右侧空位不足；i=1(2) 增大为 4(含 2^2)，剩余需 2^6 -> 打包为 「88」(2位 <= space=2)
+// 拼接结果：num[0..0]「1」 + 「4」 + 「88」 = 「1488」
+// 【复杂度分析】
+// 时间复杂度：O(n + log t)，n 为 num 长度，每位最多尝试 9 个更大数字，质因子打包为 O(1)。
+// 空间复杂度：O(n)，构造返回字符串所需的空间。
+// ============================================================================
+
 impl Solution {
     const DIGIT_PRIME_COUNTS: [[i32; 4]; 10] = [
         [0, 0, 0, 0],
@@ -14,6 +30,7 @@ impl Solution {
 
     pub fn smallest_number(num: String, t: i64) -> String {
         let (required_prime_counts, has_valid_prime_factors) = Self::factorize_target(t);
+        // 分解 t 的 2,3,5,7 质因子；若含其他质因子则无解
         if !has_valid_prime_factors {
             return "-1".to_string();
         }
@@ -32,6 +49,7 @@ impl Solution {
                 .zip(prefix_prime_counts.iter())
                 .all(|(required, available)| required <= available)
             {
+                // 若 num 本身无 0 且质因子已覆盖 t，则直接返回 num
                 return num;
             }
         }
@@ -43,6 +61,7 @@ impl Solution {
                 Self::DIGIT_PRIME_COUNTS[digit as usize],
             );
             let suffix_length = length - 1 - index;
+            // 首个 '0' 右侧的位置无法保留前缀中的 '0'，直接跳过
             if index > first_zero_index.unwrap() {
                 continue;
             }
@@ -56,6 +75,7 @@ impl Solution {
                     let mut result = String::with_capacity(length + 1);
                     result.push_str(&num[..index]);
                     result.push((b'0' + bigger_digit as u8) as char);
+                    // 剩余空位填充 '1' 后追加升序最小后缀
                     result.extend(std::iter::repeat('1').take(ones_count as usize));
                     Self::append_digits(&suffix_digit_counts, &mut result);
                     return result;
@@ -94,6 +114,7 @@ impl Solution {
     }
 
     fn prime_counts_to_digits(prime_counts: &[i32; 4]) -> [i32; 10] {
+        // 贪心将质因子打包成最少个数的数位（优先凑 8、9、6、4）
         let count_8 = prime_counts[0] / 3;
         let remaining_2 = prime_counts[0] % 3;
         let count_9 = prime_counts[1] / 2;

@@ -1,3 +1,22 @@
+// ============================================================================
+// 2674. 拆分循环链表 - 方法一：快慢指针
+//
+// 【算法思路】
+// 使用慢指针 a（每次走 1 步）和快指针 b（每次走 2 步）同时从头节点 list 出发，当 b.next == list 或 b.next.next == list 时停止，此时 a 恰好指向前半段（长度为 ceil(n/2)）的尾节点。
+// 若链表长度为偶数，b 停在倒数第二个节点，需再前进一步到达尾节点；随后记录后半段头节点 list2 = a.next，将 b.next 指向 list2、a.next 指向 list，分别闭合为两个循环链表。
+//
+// 【图示推演】
+// 示例：list = 1 -> 5 -> 7 -> (回到 1)
+// 初始：a = 1, b = 1
+// 第 1 轮：b.next(5) != 1 且 b.next.next(7) != 1 -> a = 5, b = 7
+// 终止：b.next == 1，故 b 已是尾节点 7，a 是前半尾节点 5
+// 拆分：list2 = a.next = 7；b.next = 7（自环）；a.next = 1（1->5->1）
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n)，快慢指针一次遍历定位中点与尾节点。
+// - 空间复杂度：O(1)，仅使用常数个指针变量。
+// ============================================================================
+
 /**
  * Definition for singly-linked list.
  * class ListNode {
@@ -13,14 +32,17 @@
 function splitCircularLinkedList(list: ListNode | null): Array<ListNode | null> {
     let a = list;
     let b = list;
+    // 通过快慢指针找到前半段尾节点 a
     while (b.next !== list && b.next.next !== list) {
         a = a.next;
         b = b.next.next;
     }
+    // 偶数个节点时将 b 移至原链表末尾
     if (b.next !== list) {
         b = b.next;
     }
     const list2 = a.next;
+    // 断开并重连指针，使前后两段各自形成循环链表
     b.next = list2;
     a.next = list;
     return [list, list2];

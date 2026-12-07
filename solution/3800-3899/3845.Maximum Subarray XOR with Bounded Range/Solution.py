@@ -1,3 +1,22 @@
+# ============================================================================
+# 3845. 最大子数组异或值 - 方法一：滑动窗口 + 单调队列 + 0-1 Trie
+#
+# 【算法思路】
+# 子数组 nums[l..r] 的异或值等于前缀异或 prefix[r+1] ^ prefix[l]。当固定右端点 right 时，满足 max - min <= k 的合法左端点构成连续区间 [left, right]。
+# 使用两个单调双端队列 maxq、minq 实时维护滑动窗口内的最大值与最小值下标：右端点右移时，若窗口极差超过 k，则不断右移 left，并从带引用计数的 0-1 Trie（15 位二进制前缀树）中删除失效的 prefix[left]。随后在 Trie 中贪心优先走相反位查询与 prefix[right+1] 的最大异或值，再将 prefix[right+1] 插入 Trie。
+#
+# 【图示推演】
+# 以 nums = [5, 4, 5, 6], k = 2 为例（prefix = [0, 5, 1, 4, 2]）：
+#   初始 Trie 含 prefix[0]=0
+#   right=3(x=6): 窗口 [0,3] 极差 6-4=2 <= 2，Trie 含 {0, 5, 1, 4}
+#   查询 prefix[4]=2 与 Trie 中最大异或: 2 ^ 5 = 7 (对应子数组 [4, 5, 6])
+#   更新全局最大值 ans = 7。
+#
+# 【复杂度分析】
+# - 时间复杂度：O(n log M)，其中 M = 2^15，每个前缀异或进出 0-1 Trie 各一次，每次操作 O(15)。
+# - 空间复杂度：O(n log M)，0-1 Trie 节点数与单调队列空间。
+# ============================================================================
+
 class TrieNode:
     __slots__ = ("children", "count")
 
@@ -25,6 +44,7 @@ class Solution:
             for bit in range(14, -1, -1):
                 b = (value >> bit) & 1
                 opp = 1 - b
+                # 在 0-1 Trie 中优先走向相反二进制位以最大化异或结果
                 if cur.children[opp] is not None and cur.children[opp].count > 0:
                     ans |= 1 << bit
                     cur = cur.children[opp]
@@ -48,6 +68,7 @@ class Solution:
                 minq.pop()
             maxq.append(right)
             minq.append(right)
+            # 窗口极差超过 k 时右移 left，并从 Trie 中移除失效前缀 prefix[left]
             while nums[maxq[0]] - nums[minq[0]] > k:
                 if maxq[0] == left:
                     maxq.popleft()
@@ -55,6 +76,7 @@ class Solution:
                     minq.popleft()
                 update(prefix[left], -1)
                 left += 1
+            # 查询当前右端点对应的最大子数组异或值并插入新前缀
             ans = max(ans, get_max_xor(prefix[right + 1]))
             update(prefix[right + 1], 1)
         return ans

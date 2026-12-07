@@ -1,3 +1,25 @@
+// ============================================================================
+// 3067. 在带权树网络中统计可连接服务器对数目 - 方法一：枚举 + DFS
+//
+// 【算法思路】
+// 固定中转服务器 a 为根后，两条路径没有公共边等价于两个端点分别位于 a 的不同子树中。
+// 先建无向带权邻接表 g，再枚举每个节点 a 作为中转点：
+// 对 a 的每个邻居 b，用 DFS 统计 b 所在子树中到 a 的距离能被 signalSpeed 整除的节点数 t。
+// 记此前已处理子树中合法节点总数为 s，则当前子树与之前子树的配对数为 s * t，
+// 累加到 ans[a] 后更新 s += t。
+//
+// 【图示推演】
+// 设中转点 a 有三个分支，各分支内距离整除 signalSpeed 的节点数分别为 2, 3, 1：
+//   分支 1 (t=2): ans[a] += 0 * 2 = 0, s = 2
+//   分支 2 (t=3): ans[a] += 2 * 3 = 6, s = 5
+//   分支 3 (t=1): ans[a] += 5 * 1 = 5, s = 6
+// 合计 ans[a] = 11（即 2*3 + 2*1 + 3*1）。
+//
+// 【复杂度分析】
+// 时间复杂度：O(n^2)，其中 n 为节点数，枚举 n 个中转点，每次遍历整棵树 O(n)。
+// 空间复杂度：O(n)，邻接表与递归栈所需空间。
+// ============================================================================
+
 function countPairsOfConnectableServers(edges: number[][], signalSpeed: number): number[] {
     const n = edges.length + 1;
     const g: [number, number][][] = Array.from({ length: n }, () => []);
@@ -6,8 +28,10 @@ function countPairsOfConnectableServers(edges: number[][], signalSpeed: number):
         g[b].push([a, w]);
     }
     const dfs = (a: number, fa: number, ws: number): number => {
+        // 若当前节点到中转点距离能被 signalSpeed 整除则计数为 1
         let cnt = ws % signalSpeed === 0 ? 1 : 0;
         for (const [b, w] of g[a]) {
+            // 向子节点递归遍历，避免回走父节点
             if (b != fa) {
                 cnt += dfs(b, a, ws + w);
             }
@@ -19,6 +43,7 @@ function countPairsOfConnectableServers(edges: number[][], signalSpeed: number):
         let s = 0;
         for (const [b, w] of g[a]) {
             const t = dfs(b, a, w);
+            // 当前分支的 t 个合法节点与此前分支累计的 s 个节点两两配对
             ans[a] += s * t;
             s += t;
         }

@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 3430. 最多 K 个元素的子数组的最值之和 - 方法一：单调栈（贡献计数）
+//
+// 【算法思路】
+// 枚举子数组右端点 endIdx，维护所有以 endIdx 结尾且长度不超过 k 的合法子数组的最大值之和 windowMaxSum 与最小值之和 windowMinSum。
+// 用两个双端队列 maxStack、minStack 分别存三元组 (idx, val, shares)，记录元素在当前窗口内作为最值的贡献次数。
+// 窗口左边界 startIdx 右移时，先扣减队首元素的 1 次贡献并在其越界时出队；再按单调性从队尾合并被新元素覆盖的旧段，同步更新 windowMaxSum / windowMinSum，最后累加两者之和。
+//
+// 【图示推演】
+// 示例: nums = [1, 2, 3], k = 2
+//   end=0(1): maxStack=[(0,1,1)] maxSum=1, minStack=[(0,1,1)] minSum=1 -> total=2
+//   end=1(2): 2覆盖1的max -> maxStack=[(1,2,2)] maxSum=4; minSum=1+2=3 -> total=9
+//   end=2(3): start=1滑出0，再合并2 -> maxSum=6, minSum=5 -> total=20
+//
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个元素至多入队和出队各一次。
+// 空间复杂度：O(k)，两个双端队列长度均不超过 k。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     long long minMaxSubarraySum(vector<int>& nums, int k) {
@@ -11,6 +32,7 @@ public:
             int startIdx = max(0, endIdx - k + 1);
 
             // Window start idx slides by 1: must update stacks' info.
+            // 窗口左端右移：扣减队首 1 次最值贡献，若队首已离开窗口则出队
             if (startIdx > 0) {
                 get<2>(maxStack.front())--; // Decrement stack's front num shares.
                 windowMaxSum -= get<1>(maxStack.front());
@@ -32,6 +54,7 @@ public:
             long long maxShares = 1; // Base case.
             windowMaxSum += num;
 
+            // 维护单调递减栈，合并被当前值覆盖的旧最大值段并更新 windowMaxSum
             while (!maxStack.empty() && get<1>(maxStack.back()) <= num) {
                 int prevNum = get<1>(maxStack.back());
                 long long prevShares = get<2>(maxStack.back());
@@ -48,6 +71,7 @@ public:
             long long minShares = 1; // Base case.
             windowMinSum += num;
 
+            // 维护单调递增栈，合并被当前值覆盖的旧最小值段并更新 windowMinSum
             while (!minStack.empty() && get<1>(minStack.back()) >= num) {
                 int prevNum = get<1>(minStack.back());
                 long long prevShares = get<2>(minStack.back());
@@ -61,6 +85,7 @@ public:
 
             minStack.push_back({endIdx, num, minShares});
 
+            // 累加所有以 endIdx 结尾且长度 <= k 的子数组最值之和
             totalMaxMinSum += windowMaxSum + windowMinSum;
         }
 

@@ -1,3 +1,19 @@
+// ============================================================================
+// 2759. 将 JSON 字符串转换为对象 - 方法一：递归下降解析
+// 【算法思路】
+// 1. 维护全局扫描指针 i，根据当前字符 str[i] 分派到对应的递归下降解析函数：对象（{）、数组（[）、字符串（双引号）、布尔值（t/f）、null（n）或数字。
+// 2. 解析对象与数组时循环跳过逗号并递归调用 parseValue()，遇到闭合括号时结束；解析对象属性时使用 Object.defineProperty 避免原型污染。
+// 3. 解析字符串时遇到反斜杠则跳过转义符并读取下一字符，直到遇到闭合双引号。
+// 【图示推演】
+// 例: str = 「{a:2, b:[1,2]}」 (键带引号)
+// i=0 ('{') -> parseObject():
+//   parseString() -> key=「a」, 跳过 ':', parseValue() -> parseNumber()=2
+//   跳过 ',', parseString() -> key=「b」, 跳过 ':', parseArray() -> [1, 2]
+// 遇到 '}' 结束，返回 {a: 2, b: [1, 2]}
+// 【复杂度分析】
+// 时间复杂度：O(n)，每个字符仅被扫描一次；空间复杂度：O(n)，其中 n 为字符串长度。
+// ============================================================================
+
 function jsonParse(str: string): any {
     const n = str.length;
     let i = 0;
@@ -19,6 +35,7 @@ function jsonParse(str: string): any {
 
     const parseNumber = (): number => {
         let s = '';
+        // 读取数字字符直到遇到逗号或闭合括号，再转为 Number
         while (i < n) {
             const c = str[i];
             if (c === ',' || c === '}' || c === ']') {
@@ -43,6 +60,7 @@ function jsonParse(str: string): any {
                 i++;
                 continue;
             }
+            // 递归解析数组中的每一个元素值
             const value = parseValue();
             arr.push(value);
         }
@@ -58,6 +76,7 @@ function jsonParse(str: string): any {
                 i++;
                 break;
             }
+            // 遇到反斜杠转义符时，跳过反斜杠并直接追加下一个字符
             if (c === '\\') {
                 i++;
                 s += str[i];
@@ -82,6 +101,7 @@ function jsonParse(str: string): any {
                 i++;
                 continue;
             }
+            // 依次解析对象键名、跳过冒号并递归解析对应属性值
             const key = parseString();
             i++;
             const value = parseValue();
@@ -95,6 +115,7 @@ function jsonParse(str: string): any {
         return obj;
     };
     const parseValue = (): any => {
+        // 根据当前首字符分派至对应类型的递归下降解析函数
         const c = str[i];
         if (c === '{') {
             return parseObject();

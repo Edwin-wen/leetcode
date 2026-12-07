@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 2809. 使数组和小于等于 x 的最少时间 - 方法一：排序 + 动态规划
+//
+// 【算法思路】
+// 对同一位置多次清零只有最后一次有效，因此至多操作 n 次。若第 j 秒清零位置 i，其贡献的减量为 nums1[i] + nums2[i] * j。
+// 由排序不等式，应将 nums2 较大的元素放在更靠后的秒数清零，故先按 nums2 升序排序。
+// 定义 f[i][j] 表示在前 i 个元素中选 j 个进行操作能获得的最大总减量，转移方程 f[i][j] = max(f[i-1][j], f[i-1][j-1] + a + b * j)。最后枚举最小秒数 j 满足 s1 + s2 * j - f[n][j] <= x。
+//
+// 【图示推演】
+// nums1 = [1, 2, 3], nums2 = [1, 2, 3], x = 4 (s1 = 6, s2 = 6)
+// 按 nums2 升序已排好: (1,1), (2,2), (3,3)
+// DP 得最大减量: f[3][0]=0, f[3][1]=6, f[3][2]=13, f[3][3]=20
+// 检查剩余和 s1 + s2*j - f[3][j]:
+//   j=0: 6 > 4 | j=1: 6 > 4 | j=2: 5 > 4 | j=3: 24-20 = 4 <= 4 -> 返回 3
+//
+// 【复杂度分析】
+// 时间复杂度 O(n^2)，空间复杂度 O(n^2)，其中 n 为数组长度。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     int minimumTime(vector<int>& nums1, vector<int>& nums2, int x) {
@@ -6,6 +27,7 @@ public:
         for (int i = 0; i < n; ++i) {
             nums.emplace_back(nums2[i], nums1[i]);
         }
+        // 按 nums2 升序排序，使增长率大的元素尽量靠后清零
         sort(nums.begin(), nums.end());
         int f[n + 1][n + 1];
         memset(f, 0, sizeof(f));
@@ -14,6 +36,7 @@ public:
                 f[i][j] = f[i - 1][j];
                 if (j) {
                     auto [b, a] = nums[i - 1];
+                    // 决策是否对第 i 个元素在第 j 秒执行清零操作
                     f[i][j] = max(f[i][j], f[i - 1][j - 1] + a + b * j);
                 }
             }
@@ -21,6 +44,7 @@ public:
         int s1 = accumulate(nums1.begin(), nums1.end(), 0);
         int s2 = accumulate(nums2.begin(), nums2.end(), 0);
         for (int j = 0; j <= n; ++j) {
+            // 检查第 j 秒的最小可能数组和是否不超过 x
             if (s1 + s2 * j - f[n][j] <= x) {
                 return j;
             }

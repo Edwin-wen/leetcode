@@ -1,13 +1,34 @@
+// ============================================================================
+// 2843. 统计对称整数的数目 - 方法一：枚举
+//
+// 【算法思路】
+// 数据范围 high <= 10^4 较小，直接枚举区间 [low, high] 内的每个整数 x。
+// 将 x 转为字符串 s：若长度为奇数则直接跳过；若长度为偶数 2m，分别累加前 m 位与后 m 位的数字和，相等则计数加 1。
+//
+// 【图示推演】
+// 以 low = 1200, high = 1230 为例：
+//   1203: 前半 1+2=3, 后半 0+3=3 -> 对称 (+1)
+//   1212: 前半 1+2=3, 后半 1+2=3 -> 对称 (+1)
+//   1221: 前半 1+2=3, 后半 2+1=3 -> 对称 (+1)
+//   1230: 前半 1+2=3, 后半 3+0=3 -> 对称 (+1) => 共 4 个
+//
+// 【复杂度分析】
+// 时间复杂度：O((high - low) * log(high))，每个数最多 5 位。
+// 空间复杂度：O(log(high))，用于存储整数的字符串表示。
+// ============================================================================
+
 function countSymmetricIntegers(low: number, high: number): number {
     let ans = 0;
     const f = (x: number): number => {
         const s = x.toString();
         const n = s.length;
+        // 位数为奇数时直接返回 0
         if (n & 1) {
             return 0;
         }
         let a = 0;
         let b = 0;
+        // 同时累加前半段与后半段的数字和
         for (let i = 0; i < n >> 1; ++i) {
             a += Number(s[i]);
             b += Number(s[(n >> 1) + i]);
@@ -15,6 +36,7 @@ function countSymmetricIntegers(low: number, high: number): number {
         return a === b ? 1 : 0;
     };
     for (let x = low; x <= high; ++x) {
+        // 枚举 [low, high] 累加对称整数个数
         ans += f(x);
     }
     return ans;

@@ -1,17 +1,37 @@
+// clang-format off
+// ============================================================================
+// 4087. 最多交换 K 次的最大固定长度子数组的最大和 - 方法一：枚举窗口并贪心交换
+// 【算法思路】
+// 枚举所有长度为 length 的固定窗口：窗内互换或窗外互换均不改变窗口和，只有窗内与窗外元素对换才有效，最多交换 min(k, length, n - length) 次。
+// 将窗内元素升序排列、窗外元素降序排列，依次将窗外最大值与窗内最小值配对交换；由于单次收益单调不增，收益 <= 0 时提前停止，取所有窗口的最大和。
+// 【图示推演】
+// 以 nums = [1, -1, 0, 2], length = 2, k = 1 为例：
+// 窗口 [1, -1]: 窗内升序 [-1, 1], 窗外降序 [2, 0]
+// 第 1 次交换: gain = 2 - (-1) = 3 > 0 -> total = 0 + 3 = 3
+// 其余窗口最大和均不超过 3 -> 最终答案 ans = 3
+// 【复杂度分析】
+// 时间复杂度：O(n^2 log n)，共 O(n) 个窗口，每个窗口排序耗时 O(n log n)。
+// 空间复杂度：O(n)，用于存放当前窗内和窗外的元素拷贝。
+// ============================================================================
+// clang-format on
+
 class Solution {
 public:
     long long maxSum(vector<int>& nums, int length, int k) {
         int n = nums.size();
+        // 有效交换次数不超过 k、窗内长度与窗外长度的最小值
         int maxSwaps = min(k, min(length, n - length));
         long long ans = LLONG_MIN;
         for (int i = 0; i <= n - length; ++i) {
             vector<int> internal(nums.begin() + i, nums.begin() + i + length);
             vector<int> external(nums.begin(), nums.begin() + i);
             external.insert(external.end(), nums.begin() + i + length, nums.end());
+            // 窗内升序、窗外降序，便于贪心配对最大正收益
             sort(internal.begin(), internal.end());
             sort(external.rbegin(), external.rend());
             long long total = accumulate(internal.begin(), internal.end(), 0LL);
             for (int j = 0; j < maxSwaps; ++j) {
+                // 用窗外较大元素替换窗内较小元素，无正收益时提前退出
                 long long gain = (long long) external[j] - internal[j];
                 if (gain <= 0) {
                     break;

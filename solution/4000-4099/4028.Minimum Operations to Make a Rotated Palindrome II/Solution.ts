@@ -1,3 +1,20 @@
+// ============================================================================
+// 4028. 得到旋转回文字符串的最少操作次数 II - 方法一：FFT
+// 【算法思路】
+// 左旋 k 次后，回文配对 (i, n-1-i) 在原串中的下标之和模 n 恒等于 c = (2k + n - 1) % n，一对字母的递增代价为环上较短弧长 min(d, 26-d)。
+// 将代价函数在 Z/26Z 上做离散傅里叶变换展开：对每个频率 t，把字符映射为相位 e^(2*pi*i*t*x/26)，通过 FFT 圆周卷积一次性求出所有下标和 c 对应的配对总代价。
+// 利用代价函数的偶对称性仅需计算 t = 0..13 共 14 个频率，卷积结果除以 52（每对计两次且含 DFT 因子 26）后四舍五入，再枚举 k 取 k + d 的最小值。
+// 【图示推演】
+// 示例 s = 「abc」(n=3)：
+//   k=0 -> c = (0+2)%3 = 2，原串配对 (0,2)='a','c' -> 弧长 2，总代价 0+2 = 2
+//   k=1 -> c = (2+2)%3 = 1，原串配对 (0,1)='a','b' -> 弧长 1，总代价 1+1 = 2
+//   k=2 -> c = (4+2)%3 = 0，原串配对 (1,2)='b','c' -> 弧长 1，总代价 2+1 = 3
+//   FFT 一次性算出所有 c 的配对总弧长 dp[c]/52，取 min(k + d) = 2
+// 【复杂度分析】
+// 时间复杂度：O(n log n)，固定 14 个频率，每次执行长度为 2^k (>= 2n) 的 FFT。
+// 空间复杂度：O(n)，用于存储 FFT 复数数组与代价数组 dp。
+// ============================================================================
+
 function minOperations(s: string): number {
     const n = s.length;
 
@@ -13,6 +30,7 @@ function minOperations(s: string): number {
 
     const cost = Array(26).fill(0);
 
+    // 预计算环上较短弧长代价函数的 26 点 DFT 系数
     for (let t = 0; t < 26; t++) {
         for (let z = 0; z < 26; z++) {
             const d = Math.min(z, 26 - z);
@@ -30,6 +48,7 @@ function minOperations(s: string): number {
     function fft(re: number[], im: number[], inv: boolean): void {
         const n = re.length;
 
+        // 位逆序置换，为迭代 FFT 蝶形运算做准备
         for (let i = 1, j = 0; i < n; i++) {
             let bit = n >> 1;
 
@@ -94,6 +113,7 @@ function minOperations(s: string): number {
         }
     }
 
+    // 仅遍历 14 个频率，利用 FFT 圆周卷积累加各下标和 c 的代价
     for (let t = 0; t < 14; t++) {
         const theta = (2 * Math.PI * t) / 26;
 
@@ -136,6 +156,7 @@ function minOperations(s: string): number {
 
     let ans = Number.MAX_SAFE_INTEGER;
 
+    // 枚举左旋次数 k，结合对应下标和 c 的递增代价取最小值
     for (let k = 0; k < n; k++) {
         const c = (2 * k + n - 1) % n;
         const d = Math.round(dp[c] / 52);

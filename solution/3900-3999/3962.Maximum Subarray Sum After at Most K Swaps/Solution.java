@@ -1,3 +1,25 @@
+// clang-format off
+// ============================================================================
+// 3962. 至多 K 次交换后最大子数组和 - 方法一：枚举子数组 + 树状数组
+//
+// 【算法思路】
+// 对数组值域离散化后，用两棵树状数组分别维护当前子数组「段内」与「段外」各离散值的频次与元素和，支持 O(log n) 时间内查询第 k 小值及前 k 小/大元素和。
+// 固定左端点 l 并向右扩展右端点 r，每次将 nums[r] 从段外移入段内并累加区间和 window。
+// 由于将段内最小值与段外最大值配对交换的收益单调递减，在 [1, min(k, inCnt, outCnt)] 上二分最大有效交换次数 best，用段外前 best 大之和减去段内前 best 小之和更新答案。
+//
+// 【图示推演】
+// 示例：nums = [1, -1, 0, 2], k = 1，离散化值域 values = [-1, 0, 1, 2]
+// 枚举子数组 [0..1] = [1, -1]，window = 0，段内 = {-1, 1}，段外 = {0, 2}
+// 交换上限 limit = min(1, 2, 2) = 1，二分 mid = 1：
+//   段内第 1 小 = -1 < 段外第 1 大 = 2 -> best = 1
+// 候选和 = window + 2 - (-1) = 3，遍历所有区间后最大值为 3
+//
+// 【复杂度分析】
+// - 时间复杂度：O(n^2 log^2 n)，枚举 O(n^2) 个子数组，每次二分 O(log n) 配合树状数组倍增查询 O(log n)。
+// - 空间复杂度：O(n)，离散化数组与两棵树状数组均占用 O(n) 空间。
+// ============================================================================
+// clang-format on
+
 class Fenwick {
     int n;
     int[] count;
@@ -36,6 +58,7 @@ class Fenwick {
         return res;
     }
 
+    // 树状数组上倍增查找第 k 小元素对应的离散化下标
     int kth(int k) {
         int idx = 0;
         for (int bit = Integer.highestOneBit(n); bit > 0; bit >>= 1) {
@@ -48,6 +71,7 @@ class Fenwick {
         return idx;
     }
 
+    // 计算前 k 小元素之和：完整前缀加上第 k 小值剩余部分
     long sumSmallest(int k, int[] values) {
         if (k <= 0) {
             return 0;
@@ -57,6 +81,7 @@ class Fenwick {
         return prefixSum(pos) + (long) (k - before) * values[pos];
     }
 
+    // 总和减去前 (total - k) 小元素之和，即得前 k 大元素之和
     long sumLargest(int k, int[] values) {
         int total = prefixCount(n);
         if (k <= 0) {
@@ -73,6 +98,7 @@ class Solution {
     public long maxSum(int[] nums, int k) {
         int n = nums.length;
         int[] sorted = nums.clone();
+        // 对值域排序去重完成离散化，将原数组映射为值域下标
         Arrays.sort(sorted);
         int m = 0;
         for (int i = 0; i < n; ++i) {
@@ -95,6 +121,7 @@ class Solution {
             }
             long window = 0;
             for (int r = l; r < n; ++r) {
+                // 右端点右移时将 nums[r] 从段外树状数组移入段内树状数组
                 outside.add(idx[r], -1, -nums[r]);
                 inside.add(idx[r], 1, nums[r]);
                 window += nums[r];
@@ -108,6 +135,7 @@ class Solution {
                 int lo = 1;
                 int hi = limit;
                 int best = 0;
+                // 二分最大有效交换次数：段内第 mid 小严格小于段外第 mid 大时仍有正收益
                 while (lo <= hi) {
                     int mid = (lo + hi) >>> 1;
                     int small = inside.kth(mid);
@@ -122,6 +150,7 @@ class Solution {
                 if (best == 0) {
                     ans = Math.max(ans, window);
                 } else {
+                    // 将段内最小的 best 个数替换为段外最大的 best 个数并更新最优解
                     long cand = window + outside.sumLargest(best, values)
                         - inside.sumSmallest(best, values);
                     ans = Math.max(ans, cand);

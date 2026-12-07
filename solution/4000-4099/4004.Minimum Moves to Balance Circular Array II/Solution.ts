@@ -1,3 +1,17 @@
+// ============================================================================
+// 4004. 使循环数组余额非负的最少移动次数 II - 方法一：最小费用最大流
+// 【算法思路】
+// 若总余额小于 0 则必然无解返回 -1；否则将问题建模为最小费用最大流：源点 s 向所有盈余点连容量为 balance[i]、费用 0 的边，所有亏空点向汇点 t 连容量为 -balance[i]、费用 0 的边。
+// 环上每个点向左右相邻点各连容量无穷大、费用 1 的边。使用基于 SPFA 的连续最短路增广算法，将总亏空流量 totalDeficit 从 s 送到 t，累计最小费用即为最少移动次数。
+// 【图示推演】
+// balance = [-1, 2, -1]: 总余额 = 0, 总亏空 = 2
+// 建图: s->1(cap=2,cost=0), 0->t(cap=1,cost=0), 2->t(cap=1,cost=0), 环边(cap=INF,cost=1)
+// 增广1: s->1->0->t, 推流 1, 单位费用 1, totalCost = 1
+// 增广2: s->1->2->t, 推流 1, 单位费用 1, totalCost = 2 -> 返回 2
+// 【复杂度分析】
+// 时间复杂度最坏 O(n^3)（环图单位费用实际接近 O(n^2)），空间复杂度 O(n)。
+// ============================================================================
+
 class Edge {
     to: number;
     cap: number;
@@ -57,6 +71,7 @@ class MinCostMaxFlow {
                 for (let i = 0; i < this.graph[u].length; i++) {
                     const e = this.graph[u][i];
 
+                    // SPFA 松弛：沿剩余容量为正的边寻找最小费用增广路
                     if (e.cap > 0 && dist[e.to] > dist[u] + e.cost) {
                         dist[e.to] = dist[u] + e.cost;
                         parentNode[e.to] = u;
@@ -78,6 +93,7 @@ class MinCostMaxFlow {
 
             for (let cur = sink; cur !== source; cur = parentNode[cur]) {
                 const e = this.graph[parentNode[cur]][parentEdge[cur]];
+                // 沿最短增广路回溯，计算本次可推送的瓶颈流量
                 pushFlow = Math.min(pushFlow, e.cap);
             }
 
@@ -127,6 +143,7 @@ function minMoves(balance: number[]): number {
 
     for (let i = 0; i < n; i++) {
         if (balance[i] > 0) {
+            // 盈余点从源点获流，亏空点向汇点汇流，环形邻接边单位费用为 1
             mcmf.addEdge(source, i, balance[i], 0);
         } else if (balance[i] < 0) {
             mcmf.addEdge(i, sink, -balance[i], 0);

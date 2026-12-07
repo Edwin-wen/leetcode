@@ -1,3 +1,24 @@
+// ============================================================================
+// 3877. 达到目标异或值的最少删除次数 - 方法一：0-1 背包动态规划
+//
+// 【算法思路】
+// 删除最少元素使剩余元素异或和等于 target，等价于从 nums 中保留尽可能多的元素使它们的异或和等于 target，最终删除次数为 n - 最大保留数。
+// 设数组最大值的二进制位数为 m，则任意子集的异或和必小于 2^m；若 target >= 2^m，直接返回 -1。
+// 定义 f[i][j] 表示前 i 个元素中选出若干个、异或和恰好为 j 时最多能保留的元素个数。初始 f[0][0] = 0，其余为负无穷；状态转移为 f[i][j] = max(f[i - 1][j], f[i - 1][j ^ x] + 1)（不选或选当前元素 x）。
+//
+// 【图示推演】
+// 示例: nums = [1, 2, 3], target = 2 -> mx = 3, m = 2, 2^m = 4
+//   初始: f[0] = [0, -inf, -inf, -inf]
+//   i=1 (x=1): f[1] = [0, 1, -inf, -inf]
+//   i=2 (x=2): f[2] = [0, 1, 1, 2]
+//   i=3 (x=3): f[3][2] = max(f[2][2]=1, f[2][2^3=1]+1=2) = 2 (保留 [1, 3])
+//   最少删除次数 = 3 - 2 = 1
+//
+// 【复杂度分析】
+// 时间复杂度：O(n * 2^m)，其中 n <= 40，2^m <= 16384。
+// 空间复杂度：O(n * 2^m)，用于存储二维 DP 状态表。
+// ============================================================================
+
 function minRemovals(nums: number[], target: number): number {
     let mx = Math.max(...nums);
 
@@ -5,6 +26,7 @@ function minRemovals(nums: number[], target: number): number {
     while (1 << m <= mx) {
         m++;
     }
+    // target 超出 2^m - 1 时无解，直接返回 -1
     if (1 << m <= target) {
         return -1;
     }
@@ -12,11 +34,13 @@ function minRemovals(nums: number[], target: number): number {
     const n = nums.length;
     const f = Array.from({ length: n + 1 }, () => Array(1 << m).fill(-Infinity));
 
+    // 初始化空集异或和为 0 时保留数量为 0
     f[0][0] = 0;
 
     for (let i = 1; i <= n; i++) {
         const x = nums[i - 1];
         for (let j = 0; j < 1 << m; j++) {
+            // 状态转移：不选 x 与选 x 中取最大保留个数
             f[i][j] = Math.max(f[i - 1][j], f[i - 1][j ^ x] + 1);
         }
     }

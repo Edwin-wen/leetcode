@@ -1,7 +1,28 @@
+// ============================================================================
+// 3934. 最短唯一子数组 - 方法二：二分查找 + 倍增
+//
+// 【算法思路】
+// 最短唯一子数组长度具有单调性，可在 [1, n] 上二分答案。为避免哈希碰撞，采用倍增思想为所有长度为 2^k 的窗口分配精确编号 names[k][i]：第 0 层为原数组，第 k+1 层由相邻两段长度 2^k 的编号对 (names[k][i], names[k][i + 2^k]) 离散化得到。
+// 判定任意长度 L 是否存在唯一子数组时，取 k = floor(log2(L))，每个窗口由前缀 2^k 与后缀 2^k 的编号对 (names[k][i], names[k][i + L - 2^k]) 唯一确定，统计该编号对频次，若存在频次为 1 则可行。
+//
+// 【图示推演】
+// 示例：nums = [1, 1, 2, 2, 1]
+// k=0 (长1): names[0] = [1, 1, 2, 2, 1]
+// k=1 (长2): 配对 (1,1)->0, (1,2)->1, (2,2)->2, (2,1)->3 => names[1] = [0, 1, 2, 3]
+// 判定 L=3 (k=1, shift=1): 编号对 (0,1), (1,2), (2,3) 频次均为 1 -> 可行
+// 判定 L=1 (k=0, shift=0): 编号对 (1,1)x3, (2,2)x2 -> 不可行；最终二分得 2
+//
+// 【复杂度分析】
+// 时间复杂度：O(n log n)（若使用排序离散化则为 O(n log^2 n)），倍增预处理 O(log n) 层，二分 O(log n) 次。
+// 空间复杂度：O(n log n)，用于保存各层倍增窗口编号。
+// ============================================================================
+
 var smallestUniqueSubarray = function (nums) {
     const n = nums.length;
+    // 编号均小于 2^17，用单个安全整数精确编码编号对
     const key = (a, b) => a * 2 ** 17 + b; // a pair of names as one exact number: every name is below 2^17
     const names = [nums]; // names[k][i] is equal for equal windows of length 2^k starting at i
+    // 倍增合并相邻两段 2^k 窗口并赋予离散化编号
     for (let half = 1; 2 * half <= n; half *= 2) {
         // blocks of 2, 4, 8, ... while they fit
         const ids = new Map(); // pair of halves -> number of the whole window
@@ -17,6 +38,7 @@ var smallestUniqueSubarray = function (nums) {
 
     const found = length => {
         // is some window of this length unique?
+        // 用前 2^k 与后 2^k 两段编号对统计各窗口出现次数
         const k = 31 - Math.clz32(length); // its first 2^k elements and its last 2^k cover it
         const block = names[k],
             shift = length - 2 ** k,

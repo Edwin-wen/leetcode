@@ -1,4 +1,21 @@
+// ============================================================================
+// 2605. 从两个数字数组里生成最小数字 - 方法二：哈希表或数组 + 枚举
+// 【算法思路】
+// 分别用布尔数组、位集或哈希表记录 nums1 与 nums2 中出现过的数字。
+// 从小到大枚举数字 i = 1..9：若 i 同时在两数组中出现，则它就是最小的公共一位数，直接返回；
+// 同时顺便记录两数组各自首次出现的最小数字 a 和 b，若无公共数字则返回 min(10*a + b, 10*b + a)。
+// 【图示推演】
+// nums1 = [4, 1, 3] -> s1 = {1, 3, 4}；nums2 = [5, 7] -> s2 = {5, 7}
+//   i=1: 仅在 s1，记录 a=1
+//   i=5: 仅在 s2，记录 b=5
+//   遍历 1..9 无交集 -> 拼接 min(15, 51) = 15
+// 【复杂度分析】
+// 时间复杂度：O(m + n + C)，其中 C = 10 为数字范围。
+// 空间复杂度：O(C)。
+// ============================================================================
+
 function minNumber(nums1: number[], nums2: number[]): number {
+    // 用布尔数组标记两数组中出现的数字
     const s1: boolean[] = new Array(10).fill(false);
     const s2: boolean[] = new Array(10).fill(false);
     for (const x of nums1) {
@@ -10,6 +27,7 @@ function minNumber(nums1: number[], nums2: number[]): number {
     let a = 0;
     let b = 0;
     for (let i = 1; i < 10; ++i) {
+        // 升序遍历，首个同时出现的数字即最小一位数
         if (s1[i] && s2[i]) {
             return i;
         }
@@ -20,5 +38,6 @@ function minNumber(nums1: number[], nums2: number[]): number {
             b = i;
         }
     }
+    // 无公共数字时拼接两数组最小值
     return Math.min(a * 10 + b, b * 10 + a);
 }

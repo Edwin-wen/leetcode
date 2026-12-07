@@ -1,3 +1,17 @@
+// ============================================================================
+// 3404. 统计特殊子序列的数目 - 方法一：移项约分 + 哈希表动态维护
+// 【算法思路】
+// 将等式 nums[p] * nums[r] == nums[q] * nums[s] 移项改写为分数相等：nums[p] / nums[q] == nums[s] / nums[r]。两个正整数分数相等当且仅当分子分母同除以 gcd 后的最简分数对相同。
+// 先预处理所有满足 r >= 4 且 s >= r + 2 的右侧数对 (r, s)，将其最简分数 (d/g, c/g) 计入哈希表 cnt；随后从左到右枚举 q（2 <= q < n - 4），先枚举所有合法 p <= q - 2 查询 cnt[(a/g, b/g)] 累加答案，再将随着 q 右移即将不再满足 r - q > 1 的 r = q + 2 对应的所有 (r, s) 从 cnt 中剔除。
+// 【图示推演】
+// 示例 1: nums = [1, 2, 3, 4, 3, 6, 1], n = 7
+// 初始统计 r >= 4 的右侧对: (r=4, s=6) -> (c=3, d=1) -> 最简比 (d/g, c/g) = (1, 3), cnt[(1,3)] = 1
+// 枚举 q = 2 (b=3): 枚举 p = 0 (a=1) -> 最简比 (a/g, b/g) = (1, 3) -> 命中 cnt[(1,3)]=1, ans += 1
+// 随后移除 r = q + 2 = 4 对应的所有右侧对 -> 返回 ans = 1
+// 【复杂度分析】
+// 时间复杂度：O(n^2 log U)，其中 U = max(nums) <= 1000，每对数计算 gcd 耗时 O(log U)。空间复杂度：O(min(n^2, U^2))。
+// ============================================================================
+
 func numberOfSubsequences(nums []int) (ans int64) {
 	n := len(nums)
 	cnt := make(map[int]int)
@@ -12,6 +26,7 @@ func numberOfSubsequences(nums []int) (ans int64) {
 		for s := r + 2; s < n; s++ {
 			d := nums[s]
 			g := gcd(c, d)
+			// 用位运算压缩最简分数 (d/g, c/g) 作为哈希键并计数
 			key := ((d / g) << 12) | (c / g)
 			cnt[key]++
 		}
@@ -22,6 +37,7 @@ func numberOfSubsequences(nums []int) (ans int64) {
 			a := nums[p]
 			g := gcd(a, b)
 			key := ((a / g) << 12) | (b / g)
+			// 查询左侧对 (p, q) 对应的最简分数在右侧的出现次数
 			ans += int64(cnt[key])
 		}
 		c := nums[q+2]
@@ -29,6 +45,7 @@ func numberOfSubsequences(nums []int) (ans int64) {
 			d := nums[s]
 			g := gcd(c, d)
 			key := ((d / g) << 12) | (c / g)
+			// 移除即将违反间隔条件 r - q > 1 的 r = q + 2 相关计数
 			cnt[key]--
 		}
 	}

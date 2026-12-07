@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 3485. 删除元素后 K 个字符串的最长公共前缀 - 方法一：字典树（Trie） + 线段树
+// 【算法思路】
+// 将所有单词插入字典树 Trie，每个节点记录经过该前缀的单词数 count 与深度 depth。任意 k 个字符串的最长公共前缀长度，等价于所有满足 count >= k 的 Trie 节点的最大深度。
+// 统计每个深度 d 上满足 count >= k 的节点个数 globalCount[d]。删去单词 words[i] 时，只有在其路径上满足 count == k 的节点（称为脆弱节点，记录在 fragileList[i]）会在删除后跌落到 k - 1，导致对应深度的合法节点数减 1。
+// 用线段树维护各深度是否仍有合法节点（叶子值：数量 > 0 时存深度 d，否则存 -1；父节点取左右最大值）。对每个 i，临时将 fragileList[i] 中各深度的计数减 1，O(1) 查询根节点最大合法深度作为 ans[i]，随后恢复线段树。
+// 【图示推演】
+// 以 words = [「jump」,「run」,「run」,「jump」,「run」], k = 2 为例：
+//   Trie 统计：「jump」 路径深度 1..4 均 count=2；「run」 路径深度 1..3 均 count=3
+//   globalCount[1..4] = [2, 2, 2, 1]（深度 4 仅 「jump」 达标）
+//   脆弱深度：words[0](「jump」) 路径 count==2 -> fragileList[0] = [1, 2, 3, 4]
+//             words[1](「run」)  路径 count==3 -> fragileList[1] = []
+//   删除 words[0]：深度 1..4 计数减 1 -> [1, 1, 1, 0] -> 线段树最大合法深度 = 3
+//   删除 words[1]：无脆弱深度 -> 线段树最大合法深度 = 4。
+// 【复杂度分析】
+// 时间复杂度：O(L log D)，其中 L 为所有字符串总长度，D 为最大合法深度，每个字符至多触发一次脆弱深度的更新与恢复。
+// 空间复杂度：O(L * 26)，用于存储字典树节点、脆弱深度列表及线段树。
+// ============================================================================
+// clang-format on
+
 class Solution {
     static class TrieNode {
         int count = 0;
@@ -60,6 +81,7 @@ class Solution {
         ArrayList<TrieNode> trie = new ArrayList<>();
         trie.add(new TrieNode());
 
+        // 构建 Trie 并累加每个前缀节点的访问次数与深度
         for (String word : words) {
             int cur = 0;
             for (char c : word.toCharArray()) {
@@ -85,6 +107,7 @@ class Solution {
         int[] globalCount = new int[maxDepth + 1];
         for (int i = 1; i < trie.size(); ++i) {
             TrieNode node = trie.get(i);
+            // 统计各深度上满足 count >= k 的节点总数 globalCount
             if (node.count >= k && node.depth <= maxDepth) {
                 globalCount[node.depth]++;
             }
@@ -100,6 +123,7 @@ class Solution {
             for (char c : words[i].toCharArray()) {
                 int idx = c - 'a';
                 cur = trie.get(cur).children[idx];
+                // 记录 words[i] 路径上 count == k 的脆弱深度，删除该词会使这些节点失效
                 if (trie.get(cur).count == k) {
                     fragileList.get(i).add(trie.get(cur).depth);
                 }
@@ -114,6 +138,7 @@ class Solution {
                     ans[i] = 0;
                 } else {
                     for (int d : fragileList.get(i)) {
+                        // 在线段树中临时减 1 查询剩余最大合法深度，查询完毕后恢复
                         segTree.update(1, 1, segSize, d, globalCount[d] - 1);
                     }
                     int res = segTree.query();

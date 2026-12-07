@@ -1,6 +1,22 @@
+// ============================================================================
+// 3848. 阶数数字排列 - 方法一：模拟
+// 【算法思路】
+// 无论 n 的数位如何重排，其各位数字的阶乘之和 x 是固定不变的。
+// 因此先预处理 0~9 的阶乘并求出 n 的各位阶乘和 x，再将 x 与 n 的十进制字符串分别排序比较；若多重集相同，则 x 本身即为合法（无前导零）的阶数数字排列。
+// 【图示推演】
+// 示例 1：n = 145
+//   各位阶乘和 x = 1! + 4! + 5! = 1 + 24 + 120 = 145
+//   sorted(「145」) == sorted(「145」) ==> true
+// 示例 2：n = 10
+//   各位阶乘和 x = 1! + 0! = 2，sorted(「2」) != sorted(「10」) ==> false
+// 【复杂度分析】
+// 时间复杂度：O(log n)，数字位数为 O(log n)；空间复杂度：O(d)，d = 10 为阶乘表大小。
+// ============================================================================
+
 func isDigitorialPermutation(n int) bool {
 	f := make([]int, 10)
 	f[0] = 1
+	// 预处理 0~9 的阶乘数组
 	for i := 1; i < 10; i++ {
 		f[i] = f[i-1] * i
 	}
@@ -9,6 +25,7 @@ func isDigitorialPermutation(n int) bool {
 	y := n
 
 	for y > 0 {
+		// 累加 n 各位数字的阶乘之和
 		x += f[y%10]
 		y /= 10
 	}
@@ -16,8 +33,10 @@ func isDigitorialPermutation(n int) bool {
 	a := []byte(strconv.Itoa(x))
 	b := []byte(strconv.Itoa(n))
 
+	// 对阶乘和的数位字符排序
 	sort.Slice(a, func(i, j int) bool { return a[i] < a[j] })
 	sort.Slice(b, func(i, j int) bool { return b[i] < b[j] })
 
+	// 比较 x 与 n 的数位多重集是否一致
 	return string(a) == string(b)
 }

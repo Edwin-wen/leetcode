@@ -1,3 +1,20 @@
+# ============================================================================
+# 3549. 两个多项式相乘 - 方法一：FFT
+# 【算法思路】
+# 两个多项式相乘等价于系数序列的离散卷积。使用迭代快速傅里叶变换（FFT）将时间复杂度从 O(n^2) 降至 O(n log n)。
+# 先将结果长度 m = |poly1| + |poly2| - 1 向上补齐为 2 的幂 n；对两个多项式系数序列分别执行正 FFT 转换到点值表示。
+# 在频域逐点相乘后执行逆 FFT（invert = true，最后除以 n），将结果复数的实部四舍五入取整即得乘积多项式系数。
+# 【图示推演】
+# 以 poly1 = [3, 2, 5], poly2 = [1, 4] 为例：
+# 1. 结果长度 m = 3 + 2 - 1 = 4，补齐 2 的幂 n = 4
+# 2. 正 FFT：fa = FFT([3, 2, 5, 0]), fb = FFT([1, 4, 0, 0])
+# 3. 频域点乘：fa[i] *= fb[i] (0 <= i < 4)
+# 4. 逆 FFT 并取实部四舍五入 -> [3, 14, 13, 20]
+# 【复杂度分析】
+# 时间复杂度：O(n log n)，其中 n 为不小于 |poly1| + |poly2| - 1 的最小 2 的幂。
+# 空间复杂度：O(n)，用于存储长度为 n 的复数数组。
+# ============================================================================
+
 class Solution:
     def multiply(self, poly1: list[int], poly2: list[int]) -> list[int]:
         if not poly1 or not poly2:
@@ -5,6 +22,7 @@ class Solution:
 
         m = len(poly1) + len(poly2) - 1
         n = 1
+        # 向上补齐长度到 2 的幂 n
         while n < m:
             n <<= 1
 
@@ -14,6 +32,7 @@ class Solution:
         self._fft(fa, invert=False)
         self._fft(fb, invert=False)
 
+        # 频域逐点相乘，随后逆 FFT 并四舍五入取实部
         for i in range(n):
             fa[i] *= fb[i]
 
@@ -24,6 +43,7 @@ class Solution:
         n = len(a)
 
         j = 0
+        # 位逆序置换以支持原地迭代 FFT
         for i in range(1, n):
             bit = n >> 1
             while j & bit:
@@ -34,6 +54,7 @@ class Solution:
                 a[i], a[j] = a[j], a[i]
 
         len_ = 2
+        # 自底向上执行各层蝴蝶变换
         while len_ <= n:
             ang = 2 * math.pi / len_ * (-1 if invert else 1)
             wlen = complex(math.cos(ang), math.sin(ang))

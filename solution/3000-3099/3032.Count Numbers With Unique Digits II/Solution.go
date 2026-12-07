@@ -1,3 +1,25 @@
+// ============================================================================
+// 3032. 统计各位数字都不同的数字个数 II - 方法一：状态压缩 + 数位 DP
+//
+// 【算法思路】
+// 将闭区间 [a, b] 的计数转化为前缀相减：f(b) - f(a - 1)，其中 f(n) 表示 [1, n] 中各位互异的数。
+// 使用记忆化搜索 dfs(pos, mask, limit) 实现数位 DP：pos 为当前处理的数位下标，
+// 10 位二进制数 mask 记录已使用过的数字集合（前导零阶段保持 mask == 0），
+// limit 表示当前位是否受上界 num[pos] 限制。当不受限时缓存 f[pos][mask]。
+//
+// 【图示推演】
+// 以统计 [1, 20] 为例，num = 「20」：
+//   pos=0, mask=0, limit=true: 枚举 i in 0..2
+//     i=0 -> 前导零保持 mask=0, limit=false -> 个位可填 1..9（共 9 个）
+//     i=1 -> mask=(1<<1), limit=false -> 个位可填除 1 外 0..9（共 9 个）
+//     i=2 -> mask=(1<<2), limit=true  -> 个位仅可填 0（共 1 个，即 20）
+//   合计 9 + 9 + 1 = 19。
+//
+// 【复杂度分析】
+// 时间复杂度：O(10 * m * 2^10)，其中 m 为 b 的十进制位数。
+// 空间复杂度：O(m * 2^10)，记忆化数组所需空间。
+// ============================================================================
+
 func numberCount(a int, b int) int {
 	num := strconv.Itoa(b)
 	f := make([][1 << 10]int, len(num))
@@ -8,11 +30,13 @@ func numberCount(a int, b int) int {
 	}
 	var dfs func(pos, mask int, limit bool) int
 	dfs = func(pos, mask int, limit bool) int {
+		// 搜索完所有数位，mask 非 0 表示构造出了合法正整数
 		if pos >= len(num) {
 			if mask != 0 {
 				return 1
 			}
 			return 0
+		// 非受限状态下直接复用记忆化结果
 		}
 		if !limit && f[pos][mask] != -1 {
 			return f[pos][mask]
@@ -22,10 +46,12 @@ func numberCount(a int, b int) int {
 			up = int(num[pos] - '0')
 		}
 		ans := 0
+		// 跳过已在 mask 中出现过的数字
 		for i := 0; i <= up; i++ {
 			if mask>>i&1 == 1 {
 				continue
 			}
+			// 前导零阶段保持 mask 为 0，否则将当前数字加入集合
 			nxt := mask | 1<<i
 			if mask == 0 && i == 0 {
 				nxt = 0

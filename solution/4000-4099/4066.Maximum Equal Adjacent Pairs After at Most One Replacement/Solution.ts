@@ -1,3 +1,18 @@
+// ============================================================================
+// 4066. 至多一次替换后的最大相邻相等元素对数 - 方法一：哈希表
+// 【算法思路】
+// 原本已经相邻且相等的元素对在任意全局替换后依然相等，直接计入基础答案 ans。
+// 一次将所有 x 替换为 y 的操作，恰好使所有原本为无序对 {x, y} 的相邻位置变为相等。遍历所有相邻不等对，规范化为 (min, max) 并编码为 64 位整数 key 统计频次，取最大频次 mx 加到 ans 上即可。
+// 【图示推演】
+// 示例: nums = [1, 2, 3, 2]
+// 相邻对遍历: (1,2) -> 不等, cnt[{1,2}]=1
+//            (2,3) -> 不等, cnt[{2,3}]=1
+//            (3,2) -> 规范化为 {2,3}, cnt[{2,3}]=2 (mx=2)
+// 基础相等对 ans=0, 最大新增 mx=2 -> 返回 0 + 2 = 2
+// 【复杂度分析】
+// 时间复杂度：O(n)，空间复杂度：O(n)，其中 n 为数组 nums 的长度。
+// ============================================================================
+
 function maxEqualAdjacentPairs(nums: number[]): number {
     const cnt = new Map<bigint, number>();
     let ans = 0;
@@ -6,14 +21,17 @@ function maxEqualAdjacentPairs(nums: number[]): number {
     for (let i = 0; i + 1 < nums.length; i++) {
         let x = nums[i];
         let y = nums[i + 1];
+        // 原本相邻相等的对直接计入基础答案 ans
         if (x === y) {
             ans++;
         } else {
             if (x > y) {
                 [x, y] = [y, x];
             }
+            // 使用 BigInt 将规范化后的无序对编码为唯一键
             const key = (BigInt(x) << 30n) | BigInt(y);
             cnt.set(key, (cnt.get(key) || 0) + 1);
+            // 维护单次替换最多可转化的相邻不等对数量 mx
             mx = Math.max(mx, cnt.get(key)!);
         }
     }

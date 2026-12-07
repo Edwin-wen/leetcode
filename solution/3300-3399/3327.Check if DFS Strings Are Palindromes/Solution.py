@@ -1,3 +1,22 @@
+# ============================================================================
+# 3327. 判断 DFS 字符串是否是回文串 - 方法一：DFS + 字符串哈希
+#
+# 【算法思路】
+# 从根节点 0 执行一次后序 DFS（按节点编号升序访问子节点，离开节点时追加字符 s[i]），即可得到整棵树的遍历串 dfsStr，同时记录每个节点 i 对应的子树区间 [l, r]（1-indexed）。
+# 每个节点 i 单独调用 dfs(i) 得到的字符串恰好就是 dfsStr[l..r]。
+# 对正串 dfsStr 与反转串分别构建多项式滚动哈希 h1 与 h2，判断区间 [l, r] 是否回文只需 O(1) 比较其前半段 [l, l + k/2 - 1] 与反转串对应前半段 [n - r + 1, n - r + k/2] 的哈希值是否相等。
+#
+# 【图示推演】
+# 以 parent = [-1,0,0,1,1,2], s = 「aababa」 为例：
+#   后序 DFS 顺序：3('a'), 4('b'), 1('a'), 5('a'), 2('b'), 0('a')
+#   dfsStr = 「abaaba」，各节点区间：pos[0]=[1,6], pos[1]=[1,3], pos[2]=[4,5]...
+#   对节点 1([1,3], k=3)：比对正串 [1,1](「a」) 与反串 [4,4](「a」) 哈希相等 -> true。
+#
+# 【复杂度分析】
+# 时间复杂度：O(n)，建图、DFS 遍历、构建正反串哈希及 O(1) 查询均为线性。
+# 空间复杂度：O(n)，存储邻接表、DFS 序列、区间位置及哈希数组。
+# ============================================================================
+
 class Hashing:
     __slots__ = ["mod", "h", "p"]
 
@@ -10,12 +29,14 @@ class Hashing:
             self.p[i] = (self.p[i - 1] * base) % mod
 
     def query(self, l: int, r: int) -> int:
+        # O(1) 计算子串 [l, r] 的滚动哈希值
         return (self.h[r] - self.h[l - 1] * self.p[r - l + 1]) % self.mod
 
 
 class Solution:
     def findAnswer(self, parent: list[int], s: str) -> list[bool]:
         def dfs(i: int):
+            # 记录当前子树在 dfsStr 中的起始位置 l（1-indexed）
             l = len(dfsStr) + 1
             for j in g[i]:
                 dfs(j)
@@ -38,6 +59,7 @@ class Solution:
         for i in range(n):
             l, r = pos[i]
             k = r - l + 1
+            # 比较区间前半段与反转串对应前半段的哈希值判断是否回文
             v1 = h1.query(l, l + k // 2 - 1)
             v2 = h2.query(n - r + 1, n - r + 1 + k // 2 - 1)
             ans.append(v1 == v2)

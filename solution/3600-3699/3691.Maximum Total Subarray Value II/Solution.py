@@ -1,3 +1,25 @@
+# ============================================================================
+# 3691. 最大子数组总值 II - 方法一：ST 表 + 优先队列
+#
+# 【算法思路】
+# 1. 固定左端点 l 时，随着右端点 r 增大，区间 [l, r] 的最大值单调不减、最小值单调不增，因此子数组值 max - min 随 r 增大单调不减。
+# 2. 由此可将所有子数组划分为 n 条单调递增序列（每条对应一个固定左端点 l），问题转化为从 n 条有序序列中选出前 k 大的值之和。
+# 3. 预处理 ST 表实现 O(1) 区间最值查询；初始将每条序列的最大项 [l, n - 1] 放入最大堆，循环 k 次：每次弹出堆顶 (val, l, r) 累加到答案，若 r > l 则将同序列次大项 [l, r - 1] 入堆。
+#
+# 【图示推演】
+# 示例: nums = [4, 2, 5, 1], k = 3
+#   初始最大堆 (按 val 降序):
+#     [0,3]:5-1=4, [1,3]:5-1=4, [2,3]:5-1=4, [3,3]:1-1=0
+#   第 1 次弹出: [0,3] val=4 -> ans=4, 推入 [0,2](5-2=3)
+#   第 2 次弹出: [1,3] val=4 -> ans=8, 推入 [1,2](5-2=3)
+#   第 3 次弹出: [2,3] val=4 -> ans=12, 推入 [2,2](5-5=0)
+#   返回 ans = 12
+#
+# 【复杂度分析】
+# 时间复杂度：O((n + k) log n)，ST 表预处理 O(n log n)，堆初始化 O(n log n)，k 次弹出与压入耗时 O(k log n)。
+# 空间复杂度：O(n log n)，ST 表占用 O(n log n) 空间，优先队列最多存储 n 个元素。
+# ============================================================================
+
 class SparseTableRMQ:
     def __init__(self, data: list[int]):
         self.n = len(data)
@@ -13,6 +35,7 @@ class SparseTableRMQ:
             self.f_max[i][0] = data[i]
             self.f_min[i][0] = data[i]
 
+        # 倍增预处理 ST 表，维护区间最大值与最小值
         for j in range(1, self.max_log):
             for i in range(self.n - (1 << j) + 1):
                 self.f_max[i][j] = max(
@@ -22,6 +45,7 @@ class SparseTableRMQ:
                     self.f_min[i][j - 1], self.f_min[i + (1 << (j - 1))][j - 1]
                 )
 
+    # O(1) 查询区间 [l, r] 的最大值
     def query_max(self, l: int, r: int) -> int:
         k = self.lg[r - l + 1]
         return max(self.f_max[l][k], self.f_max[r - (1 << k) + 1][k])
@@ -36,6 +60,7 @@ class Solution:
         n = len(nums)
         st = SparseTableRMQ(nums)
         pq = []
+        # 将每个左端点 l 对应的最长区间 [l, n-1] 存入最大堆（取负值）
         for l in range(n):
             val = st.query_max(l, n - 1) - st.query_min(l, n - 1)
             heappush(pq, (-val, l, n - 1))
@@ -43,7 +68,9 @@ class Solution:
         ans = 0
         for _ in range(k):
             val, l, r = heappop(pq)
+            # 累加当前弹出的最大子数组值
             ans += -val
+            # 若 r > l，将同一左端点的次大区间 [l, r-1] 入堆
             if r > l:
                 val = st.query_max(l, r - 1) - st.query_min(l, r - 1)
                 heappush(pq, (-val, l, r - 1))

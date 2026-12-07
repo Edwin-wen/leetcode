@@ -1,3 +1,20 @@
+// ============================================================================
+// 3013. 将数组分成最小总代价的子数组 II - 方法一：滑动窗口 + 双有序集合
+// 【算法思路】
+// 第一个子数组的首元素固定为 nums[0]，其余 k - 1 个子数组的首元素必须全部落在长度为 dist + 1 的连续滑动窗口内，问题转化为求所有长度为 dist + 1 的窗口中最小的 k - 1 个元素之和的最小值。
+// 维护两个有序集合 l 与 r：l 保存当前窗口中最小的 k - 1 个元素及其总和 s（含 nums[0]），r 保存窗口内其余元素；窗口右移时删除滑出元素、插入新元素，再通过 l2r / r2l 平衡 l 的大小恰为 k - 1。
+// 【图示推演】
+// 以 nums = [1, 3, 2, 6, 4, 2], k = 3 (需再选 2 个), dist = 3 (窗口大小 4) 为例：
+//   初始窗口 [3, 2, 6, 4]：l = {2, 3}, r = {4, 6}, s = 1 + 2 + 3 = 6
+//   右移加入 2、移除 3 -> 窗口 [2, 6, 4, 2]：l = {2, 2}, r = {4, 6}, s = 1 + 2 + 2 = 5
+// 所有窗口最小代价 ans = 5。
+// 【复杂度分析】
+// 时间复杂度 O(n log(dist))，每个元素进出有序集合常数次；空间复杂度 O(dist)。
+//
+// 【语言实现说明】
+// 本实现内置 TreapMultiSet（树堆）作为有序多重集合来维护滑动窗口的前 k 小元素。
+// ============================================================================
+
 function minimumCost(nums: number[], k: number, dist: number): number {
     --k;
     const l = new TreapMultiSet<number>((a, b) => a - b);
@@ -17,12 +34,14 @@ function minimumCost(nums: number[], k: number, dist: number): number {
         l.add(x);
         s += x;
     };
+    // 将初始窗口中多余的较大元素移入 r，保持 l 大小为 k
     while (l.size > k) {
         l2r();
     }
     let ans = s;
     for (let i = dist + 2; i < nums.length; ++i) {
         const x = nums[i - dist - 1];
+        // 移除滑出窗口的左端元素并更新总和 s
         if (l.has(x)) {
             l.delete(x);
             s -= x;
@@ -30,6 +49,7 @@ function minimumCost(nums: number[], k: number, dist: number): number {
             r.delete(x);
         }
         const y = nums[i];
+        // 插入新入窗元素并通过 l2r / r2l 平衡两个树堆大小
         if (y < l.last()!) {
             l.add(y);
             s += y;

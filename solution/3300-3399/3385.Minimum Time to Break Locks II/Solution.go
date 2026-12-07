@@ -1,3 +1,18 @@
+// ============================================================================
+// 3385. 破解锁的最少时间 II - 方法一：二分图最小权匹配 (最小费用最大流)
+// 【算法思路】
+// 打开第 j+1 把锁（0-indexed 的第 j 次）时，能量增长因子恒为 j+1，因此若将第 i 把锁安排在第 j+1 次打开，其耗时固定为 ceil(strength[i] / (j + 1))。
+// 将问题建模为二分图最小权完美匹配：左部 n 个点表示锁，右部 n 个点表示开锁次序 1..n；源点 s 向每把锁连容量 1 费用 0 的边，每个次序向汇点 t 连容量 1 费用 0 的边，锁 i 向次序 j 连容量 1 费用 ceil(strength[i] / (j + 1)) 的边。使用带势能优化（Primal-Dual Dijkstra）的最小费用最大流求流量为 n 时的最小费用即可。
+// 【图示推演】
+// 示例 1: strength = [3, 4, 1], n = 3
+// 费用矩阵 cost[i][j] = ceil(strength[i] / (j+1)):
+// 锁0(3): [3, 2, 1]  |  锁1(4): [4, 2, 2]  |  锁2(1): [1, 1, 1]
+// 最优匹配: 锁2->次序1(1), 锁1->次序2(2), 锁0->次序3(1)
+// 总最小费用 = 1 + 2 + 1 = 4
+// 【复杂度分析】
+// 时间复杂度：O(n^3 log n)，共增广 n 次，每次 Dijkstra 复杂度 O(n^2 log n)。空间复杂度：O(n^2)。
+// ============================================================================
+
 type mcfEdge struct {
 	dst, cap, cost, rev int
 }
@@ -41,6 +56,7 @@ func (m *MCFGraph) slope(s, t, flowLimit int) [][2]int {
 	dual := make([]int, m.n)
 	pv := make([]int, m.n)
 	pe := make([]int, m.n)
+	// 基于势能 dual 的 Dijkstra 寻找最小费用增广路
 	refineDual := func() bool {
 		dist := make([]int, m.n)
 		vis := make([]bool, m.n)
@@ -79,6 +95,7 @@ func (m *MCFGraph) slope(s, t, flowLimit int) [][2]int {
 			return false
 		}
 		distT := dist[t]
+		// 更新势能数组 dual 以保证下一轮边权非负
 		for v := 0; v < m.n; v++ {
 			if vis[v] {
 				dual[v] -= distT - dist[v]
@@ -121,6 +138,7 @@ func findMinimumTime(strength []int) int {
 	n := len(strength)
 	s := n * 2
 	t := s + 1
+	// 连接锁 i 到第 j+1 个开锁次序，容量为 1、费用为向上取整耗时
 	g := NewMCFGraph(t + 1)
 	for i := 0; i < n; i++ {
 		g.AddEdge(s, i, 1, 0)

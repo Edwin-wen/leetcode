@@ -1,3 +1,19 @@
+// ============================================================================
+// 2653. 滑动子数组的美丽值 - 方法二：双优先队列（大小根堆） + 延迟删除
+// 【算法思路】
+// 只将窗口中的负数放入对偶堆 MedianFinder 中：大根堆 small 维护当前最小的至多 x 个负数，小根堆 large 维护其余负数。
+// 借助延迟删除哈希表 delayed 与逻辑大小 smallSize/largeSize 处理滑出窗口的负数，并通过 prune 惰性清理堆顶已删除元素，通过 rebalance 维持 smallSize == min(总负数个数, x)。
+// 每次查询时，若 smallSize == x 则 small 堆顶即为第 x 小的负数，否则返回 0。
+// 【图示推演】
+// nums = [1, -1, -3, -2, 3], k = 3, x = 2：
+//   初始窗口 [1, -1, -3]: 仅插入负数 -> small=[-1, -3], large=[] -> smallSize=2 -> top=-1
+//   滑入 -2 滑出 1: 插入 -2 -> small=[-2, -3], large=[-1] -> top=-2
+//   滑入 3 滑出 -1: 标记 delayed[-1]=1 并清理 -> small=[-2, -3] -> top=-2
+// 【复杂度分析】
+// 时间复杂度：O(n log k)，每个元素至多入堆出堆常数次。
+// 空间复杂度：O(k)，双堆与延迟删除表最多保存窗口内元素。
+// ============================================================================
+
 type MedianFinder struct {
 	small                hp
 	large                hp
@@ -11,6 +27,7 @@ func Constructor(x int) MedianFinder {
 }
 
 func (this *MedianFinder) AddNum(num int) {
+	// small 存相反数模拟大根堆，维护最小的 x 个负数
 	if this.smallSize < this.x || num <= -this.small.IntSlice[0] {
 		heap.Push(&this.small, -num)
 		this.smallSize++
@@ -49,6 +66,7 @@ func (this *MedianFinder) prune(pq *hp) {
 	if pq == &this.small {
 		sign = -1
 	}
+	// 惰性弹出堆顶处于延迟删除表中的元素
 	for pq.Len() > 0 && this.delayed[sign*pq.IntSlice[0]] > 0 {
 		this.delayed[sign*pq.IntSlice[0]]--
 		if this.delayed[sign*pq.IntSlice[0]] == 0 {
@@ -59,6 +77,7 @@ func (this *MedianFinder) prune(pq *hp) {
 }
 
 func (this *MedianFinder) rebalance() {
+	// 重平衡两堆元素数量，确保 smallSize 维持在 x
 	if this.smallSize > this.x {
 		heap.Push(&this.large, -heap.Pop(&this.small).(int))
 		this.smallSize--

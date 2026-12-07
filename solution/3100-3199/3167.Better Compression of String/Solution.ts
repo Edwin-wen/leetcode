@@ -1,3 +1,24 @@
+// ============================================================================
+// 3167. 字符串的更好压缩 - 方法一：哈希表 + 双指针
+//
+// 【算法思路】
+// 压缩串由若干「单个小写字母 + 十进制正整数频次」拼接而成。用双指针遍历字符串：指针 i 指向当前字母，指针 j 向后扫描并解析紧随其后的多位十进制数字 x，将 x 累加到该字母的总频次 cnt[c] 中，再令 i = j。
+// 遍历结束后，按字母顺序 'a' 到 'z'（或有序映射/排序键）将所有出现过的字符及其合并后的总频次拼接输出。
+//
+// 【图示推演】
+// 示例：compressed = 「a3c9b2c1」
+//   双指针解析累加：
+//     i=0 ('a'): x = 3 -> cnt['a'] = 3
+//     i=2 ('c'): x = 9 -> cnt['c'] = 9
+//     i=4 ('b'): x = 2 -> cnt['b'] = 2
+//     i=6 ('c'): x = 1 -> cnt['c'] = 9 + 1 = 10
+//   按字母序拼接：「a3b2c10」
+//
+// 【复杂度分析】
+// 时间复杂度：O(n + |Σ| log |Σ|)，单次双指针扫描 O(n)，字母排序 O(|Σ| log |Σ|)，|Σ| = 26。
+// 空间复杂度：O(|Σ|)，哈希表最多存储 26 个小写字母。
+// ============================================================================
+
 function betterCompression(compressed: string): string {
     const cnt = new Map<string, number>();
     const n = compressed.length;
@@ -7,13 +28,16 @@ function betterCompression(compressed: string): string {
         const c = compressed[i];
         let j = i + 1;
         let x = 0;
+        // 双指针读取并解析当前字母后的十进制数字
         while (j < n && /\d/.test(compressed[j])) {
             x = x * 10 + +compressed[j];
             j++;
         }
+        // 将频次累加到哈希表对应字符
         cnt.set(c, (cnt.get(c) || 0) + x);
         i = j;
     }
+    // 对所有出现过的字符按字典序排序后拼接
     const keys = Array.from(cnt.keys()).sort();
     const ans: string[] = [];
     for (const k of keys) {

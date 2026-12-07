@@ -1,11 +1,30 @@
+// clang-format off
+// ============================================================================
+// 3295. 举报垃圾信息 - 方法一：哈希表
+// 【算法思路】
+// 将 bannedWords 中的所有禁用词存入哈希集合 s，实现 O(|w|) 平均时间复杂度的成员查询。
+// 遍历 message 中的每个单词，每当命中哈希集合时将计数器 cnt 加一，一旦 cnt 达到 2 即提前返回 true，遍历结束仍不足 2 则返回 false。
+// 【图示推演】
+// bannedWords = [「world」, 「hello」] -> 集合 s = {「world」, 「hello」}
+// 遍历 message = [「hello」, 「world」, 「leetcode」]:
+//   「hello」 in s -> cnt = 1
+//   「world」 in s -> cnt = 2 (>= 2, 提前返回 true)
+// 【复杂度分析】
+// 时间复杂度：O((n + m) * |w|)，其中 n、m 分别为 message 和 bannedWords 的长度，|w| 为单词最大长度。
+// 空间复杂度：O(m * |w|)，用于存储禁用词哈希集合。
+// ============================================================================
+// clang-format on
+
 class Solution {
     public boolean reportSpam(String[] message, String[] bannedWords) {
+        // 构建禁用词哈希集合
         Set<String> s = new HashSet<>();
         for (var w : bannedWords) {
             s.add(w);
         }
         int cnt = 0;
         for (var w : message) {
+            // 统计命中次数，达到 2 个即提前返回 true
             if (s.contains(w) && ++cnt >= 2) {
                 return true;
             }

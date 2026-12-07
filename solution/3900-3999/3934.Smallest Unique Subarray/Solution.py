@@ -1,3 +1,21 @@
+# ============================================================================
+# 3934. 最短唯一子数组 - 方法一：滚动哈希 + 二分查找
+#
+# 【算法思路】
+# 若存在长度为 L 的唯一子数组，则将其向一侧扩展后必然仍存在唯一子数组，因此「是否存在长度为 L 的唯一子数组」关于 L 具有单调性，可在 [1, n] 上二分查找最小长度。
+# 判定长度 mid 是否可行时，使用多项式滚动哈希在 O(n) 时间内滑窗计算所有长度为 mid 的子数组哈希值并统计频次，若存在频次为 1 的哈希值则可行。
+#
+# 【图示推演】
+# 示例：nums = [1, 1, 2, 2, 1], n = 5
+# 二分 [1, 5]: mid = 3 -> 长度 3 窗口 [1,1,2], [1,2,2], [2,2,1] 均唯一 -> 可行，收缩右界
+# 二分 [1, 2]: mid = 1 -> [1] 出现 3 次, [2] 出现 2 次 -> 不可行，收缩左界
+# 二分 [2, 2]: mid = 2 -> [1,1], [1,2], [2,2], [2,1] 均只出现 1 次 -> 可行，返回 2
+#
+# 【复杂度分析】
+# 时间复杂度：O(n log n)，其中 n 为数组长度，二分 O(log n) 次，每次滚动哈希判定耗时 O(n)。
+# 空间复杂度：O(n)，用于存储幂次数组和哈希频次表。
+# ============================================================================
+
 class Solution:
     def smallestUniqueSubarray(self, nums: list[int]) -> int:
         self.nums = nums
@@ -12,6 +30,7 @@ class Solution:
 
         min_len, max_len = 1, len(nums)  # For binary search usage.
 
+        # 在 [1, n] 上二分查找最短唯一子数组长度
         while min_len <= max_len:
             mid_len = (min_len + max_len) // 2
 
@@ -43,6 +62,7 @@ class Solution:
 
         for idx in range(1, len(self.nums) - subarray_len + 1):
             # Window shifts: deduct leftmost num's share from hash value.
+            # 窗口右移：扣除滑出窗口最左端元素的哈希贡献
             current_hash -= self.powers[subarray_len - 1] * self.nums[idx - 1]
 
             # Integrate newly added num's share into hash value.
@@ -54,4 +74,5 @@ class Solution:
                 self.hash_values.update({current_hash: 0})
             self.hash_values[current_hash] += 1
 
+        # 若存在某个哈希值仅出现一次，说明该长度可行
         return 1 in self.hash_values.values()

@@ -1,5 +1,26 @@
+// ============================================================================
+// 3135. 通过添加或删除结尾字符来同化字符串 - 方法一：动态规划
+//
+// 【算法思路】
+// 由于只能在字符串两端添加或删除字符，最终保留下来未被改动的必然是 initial 与 target 的一段公共连续子串。
+// 设最长公共子串长度为 mx，则最少需从 initial 删除 m - mx 个字符，再添加 n - mx 个字符构成 target，总操作数为 m + n - 2 * mx。用二维 DP f[i][j] 表示以 initial[i-1] 与 target[j-1] 结尾的最长公共子串长度即可求出 mx。
+//
+// 【图示推演】
+// 示例：initial = 「abcde」(m=5), target = 「cdef」(n=4)
+//   DP 转移（仅列相等位置）：
+//     initial[2]='c' == target[0]='c' -> f[3][1] = 1
+//     initial[3]='d' == target[1]='d' -> f[4][2] = f[3][1] + 1 = 2
+//     initial[4]='e' == target[2]='e' -> f[5][3] = f[4][2] + 1 = 3 (mx = 3，对应 「cde」)
+//   最少操作数 = 5 + 4 - 2 * 3 = 3（删 'a','b'，加 'f'）
+//
+// 【复杂度分析】
+// 时间复杂度：O(m * n)，双重循环填表，m、n 分别为两字符串长度。
+// 空间复杂度：O(m * n)，二维 DP 数组 f 的空间开销。
+// ============================================================================
+
 func minOperations(initial string, target string) int {
 	m, n := len(initial), len(target)
+	// 初始化二维 DP 表，记录以对应字符结尾的最长公共子串长度
 	f := make([][]int, m+1)
 	for i := range f {
 		f[i] = make([]int, n+1)
@@ -8,10 +29,12 @@ func minOperations(initial string, target string) int {
 	for i, a := range initial {
 		for j, b := range target {
 			if a == b {
+				// 当前字符匹配，状态从 f[i][j] 转移并刷新最长公共子串长度 mx
 				f[i+1][j+1] = f[i][j] + 1
 				mx = max(mx, f[i+1][j+1])
 			}
 		}
 	}
+	// 保留最长公共子串，其余字符均需在两端删除或添加
 	return m + n - 2*mx
 }

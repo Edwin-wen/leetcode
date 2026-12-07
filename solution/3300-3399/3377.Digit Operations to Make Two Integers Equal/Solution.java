@@ -1,6 +1,23 @@
+// clang-format off
+// ============================================================================
+// 3377. 使两个整数相等的数位操作 - 方法一：埃氏筛 + Dijkstra 最短路
+// 【算法思路】
+// 将每个合法的非质数整数视作图中的节点，每次将某一位加 1 或减 1（不能产生前导零）视作一条有向边，边权为到达的新数值，问题转化为求从 n 到 m 的最小路径点权和。
+// 先用埃氏筛预处理 10^5 以内的质数表，若起点 n 或终点 m 为质数则直接返回 -1；随后以 (累计代价, 当前数) 为小顶堆元素执行 Dijkstra，首次弹出 m 时的累计代价即为答案。
+// 【图示推演】
+// 示例: n = 10, m = 12 (11 为质数不可经过)
+// 起点 10 (代价 10) -> 改十位+1 -> 20 (累计 30)
+// 20 -> 改个位+1 -> 21 (累计 51) -> 改个位+1 -> 22 (累计 73)
+// 22 -> 改十位-1 -> 12 (累计 85) -> 弹出终点 12，返回 85
+// 【复杂度分析】
+// 时间复杂度：O(M log log M + V * d * log V)，其中 M = 10^5 为筛法上限，V <= 10^4 为状态数，d <= 4 为数位长度。空间复杂度：O(M)。
+// ============================================================================
+// clang-format on
+
 class Solution {
     private boolean[] sieve;
 
+    // 埃氏筛预处理质数表
     private void runSieve() {
         sieve = new boolean[100000];
         Arrays.fill(sieve, true);
@@ -17,6 +34,7 @@ class Solution {
 
     private int solve(int n, int m) {
         PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
+        // Dijkstra 优先队列，按累计代价从小到大出队
         pq.add(new int[] {n, n});
         Set<Integer> visited = new HashSet<>();
 
@@ -46,6 +64,7 @@ class Solution {
                     s[i] = c;
                 }
 
+                // 数位减 1 时跳过首位为 1 的情况，防止产生前导零
                 if (s[i] > '0' && !(i == 0 && s[i] == '1')) {
                     s[i] = (char) (s[i] - 1);
                     int next = Integer.parseInt(new String(s));

@@ -1,3 +1,19 @@
+// ============================================================================
+// 3213. 最小代价构造字符串 - 方法一：字符串哈希 + 动态规划 + 枚举长度
+// 【算法思路】
+// 设 f[i] 表示构造 target 前 i 个字符的最小代价，初始 f[0] = 0，其余为无穷大。
+// 由于所有单词长度总和 L <= 5*10^4，不同的单词长度种类至多 O(sqrt(L)) 种。
+// 预处理 target 的多项式前缀哈希以及「单词哈希值 -> 最小代价」映射表，DP 时对每个位置 i 仅枚举有序去重后的单词长度 j，O(1) 查询 target[i-j+1..i] 的哈希值并执行转移 f[i] = min(f[i], f[i-j] + d[hash])。
+// 【图示推演】
+// 以 target = 「abcdef」, words = [「abc」,「d」,「ef」], costs = [1,1,5] 为例：
+// 去重长度集合 ss = {1, 2, 3}，初始 f[0] = 0
+// i=3: 枚举 j=3, 「abc」命中 -> f[3] = f[0] + 1 = 1
+// i=4: 枚举 j=1, 「d」命中 -> f[4] = f[3] + 1 = 2
+// i=6: 枚举 j=2, 「ef」命中 -> f[6] = f[4] + 5 = 7
+// 【复杂度分析】
+// 时间复杂度 O(n * sqrt(L))，空间复杂度 O(n + L)，其中 n 为 target 长度，L 为 words 总长度。
+// ============================================================================
+
 type Hashing struct {
 	p   []int64
 	h   []int64
@@ -17,6 +33,7 @@ func NewHashing(word string, base, mod int64) *Hashing {
 }
 
 func (hs *Hashing) query(l, r int) int64 {
+	// O(1) 查询区间 [l, r] 的子串哈希值
 	return (hs.h[r] - hs.h[l-1]*hs.p[r-l+1]%hs.mod + hs.mod) % hs.mod
 }
 
@@ -42,6 +59,7 @@ func minimumCost(target string, words []string, costs []int) int {
 	for length := range ss {
 		lengths = append(lengths, length)
 	}
+	// 将去重后的单词长度升序排列便于提前剪枝
 	sort.Ints(lengths)
 
 	d := make(map[int64]int)
@@ -66,6 +84,7 @@ func minimumCost(target string, words []string, costs []int) int {
 			}
 			x := hashing.query(i-j+1, i)
 			if cost, ok := d[x]; ok {
+				// 若长度为 j 的后缀匹配某单词，则更新 f[i] 的最小代价
 				f[i] = min(f[i], f[i-j]+cost)
 			}
 		}

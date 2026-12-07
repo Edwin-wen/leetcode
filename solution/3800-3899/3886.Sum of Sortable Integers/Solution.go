@@ -1,17 +1,34 @@
+// ============================================================================
+// 3886. 可排序整数求和 - 方法一：枚举 + 模拟
+// 【算法思路】
+// 一段长度为 k 的子数组经循环移位能变为非递减，当且仅当将其首尾相接成环后严格下降（前 > 后）的次数至多为 1；且各段有序后整体非递减，当且仅当每个分界点 start 处满足前缀最大值 prefMax[start] <= 后缀最小值 suffMin[start]。
+// 预处理前缀最大值 prefMax、后缀最小值 suffMin 以及相邻下降次数前缀和 prefDrop，随后枚举 n 的所有因数 k，对每个长度为 k 的分段用 O(1) 时间校验即可。
+// 【图示推演】
+// 以 nums = [3, 1, 2]（n = 3，因数 1 和 3）为例：
+//   prefMax = [0, 3, 3, 3], suffMin = [1, 1, 2, inf], prefDrop = [0, 1, 1]
+//   k = 1: start=1 处 prefMax[1]=3 > suffMin[1]=1，不合法
+//   k = 3: 段 [0..2] 环内下降仅 (3>1) 共 1 次 <= 1，且 prefMax[0]<=suffMin[0]，合法 -> ans = 3
+// 【复杂度分析】
+// 时间复杂度：O(n + σ(n))，其中 σ(n) 为 n 的所有正因数之和；空间复杂度：O(n)。
+// ============================================================================
+
 func sortableIntegers(nums []int) int {
 	n := len(nums)
 	prefMax := make([]int, n+1)
 	for i, x := range nums {
+		// 预处理前缀最大值 prefMax[i+1] = max(nums[0..i])
 		prefMax[i+1] = max(prefMax[i], x)
 	}
 	suffMin := make([]int, n+1)
 	suffMin[n] = 1000000000
 	for i := n - 1; i >= 0; i-- {
+		// 预处理后缀最小值 suffMin[i] = min(nums[i..n-1])
 		suffMin[i] = min(nums[i], suffMin[i+1])
 	}
 	prefDrop := make([]int, n)
 	for i := 1; i < n; i++ {
 		prefDrop[i] = prefDrop[i-1]
+		// 预处理相邻严格下降次数的前缀和 prefDrop
 		if nums[i-1] > nums[i] {
 			prefDrop[i]++
 		}
@@ -19,10 +36,12 @@ func sortableIntegers(nums []int) int {
 	check := func(k int) bool {
 		for start := 0; start < n; start += k {
 			end := start + k - 1
+			// 统计当前分段首尾相接成环后的严格下降总次数
 			drops := prefDrop[end] - prefDrop[start]
 			if nums[end] > nums[start] {
 				drops++
 			}
+			// 若环内下降超过 1 次或分界处前段最大值大于后段最小值则不可排序
 			if drops > 1 || prefMax[start] > suffMin[start] {
 				return false
 			}
@@ -30,6 +49,7 @@ func sortableIntegers(nums []int) int {
 		return true
 	}
 	ans := 0
+	// 成对枚举 n 的所有因数 i 与 n / i 并校验
 	for i := 1; i <= n/i; i++ {
 		if n%i == 0 {
 			if check(i) {

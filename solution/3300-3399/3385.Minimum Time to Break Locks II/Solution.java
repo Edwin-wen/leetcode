@@ -1,3 +1,20 @@
+// clang-format off
+// ============================================================================
+// 3385. 破解锁的最少时间 II - 方法一：二分图最小权匹配 (最小费用最大流)
+// 【算法思路】
+// 打开第 j+1 把锁（0-indexed 的第 j 次）时，能量增长因子恒为 j+1，因此若将第 i 把锁安排在第 j+1 次打开，其耗时固定为 ceil(strength[i] / (j + 1))。
+// 将问题建模为二分图最小权完美匹配：左部 n 个点表示锁，右部 n 个点表示开锁次序 1..n；源点 s 向每把锁连容量 1 费用 0 的边，每个次序向汇点 t 连容量 1 费用 0 的边，锁 i 向次序 j 连容量 1 费用 ceil(strength[i] / (j + 1)) 的边。使用带势能优化（Primal-Dual Dijkstra）的最小费用最大流求流量为 n 时的最小费用即可。
+// 【图示推演】
+// 示例 1: strength = [3, 4, 1], n = 3
+// 费用矩阵 cost[i][j] = ceil(strength[i] / (j+1)):
+// 锁0(3): [3, 2, 1]  |  锁1(4): [4, 2, 2]  |  锁2(1): [1, 1, 1]
+// 最优匹配: 锁2->次序1(1), 锁1->次序2(2), 锁0->次序3(1)
+// 总最小费用 = 1 + 2 + 1 = 4
+// 【复杂度分析】
+// 时间复杂度：O(n^3 log n)，共增广 n 次，每次 Dijkstra 复杂度 O(n^2 log n)。空间复杂度：O(n^2)。
+// ============================================================================
+// clang-format on
+
 class MCFGraph {
     static class Edge {
         int src, dst, cap, flow, cost;
@@ -125,6 +142,7 @@ class MCFGraph {
         return result;
     }
 
+    // 带势能 dual 的 Dijkstra 求最短增广路
     private boolean refineDual(int s, int t, int[] dual, Tuple[] prev) {
         PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
         pq.add(new int[] {0, s});
@@ -163,6 +181,7 @@ class MCFGraph {
         if (!visited[t]) return false;
 
         int distT = dist[t];
+        // 更新势能保持残量图约化费用非负
         for (int v = 0; v < n; v++) {
             if (visited[v]) {
                 dual[v] -= distT - dist[v];
@@ -194,6 +213,7 @@ class Solution {
             g.addEdge(s, i, 1, 0);
             g.addEdge(i + n, t, 1, 0);
             for (int j = 0; j < n; j++) {
+                // 建边：锁 i 匹配第 j+1 次开锁，费用为 ceil(strength[i] / (j + 1))
                 g.addEdge(i, j + n, 1, (strength[i] - 1) / (j + 1) + 1);
             }
         }

@@ -1,3 +1,24 @@
+// clang-format off
+// ============================================================================
+// 3930. 插入后第 K 大更新的幂 II - 方法一：有序列表
+// 【算法思路】
+// 使用支持动态插入与按排名查询的有序容器维护当前所有元素。
+// 每次查询先将 val 插入有序容器，再取出第 k 大元素 x（即升序第 size - k 个元素），通过快速幂计算 p = p^x mod (10^9 + 7) 并记录到答案数组。
+// 【图示推演】
+// 以 nums = [2], p = 4, queries = [[3,1], [1,2]] 为例：
+// 初始有序集合: [2], p = 4
+// 查询 [3,1]: 插入 3 得 [2, 3] -> 第 1 大 x = 3 -> p = 4^3 % MOD = 64
+// 查询 [1,2]: 插入 1 得 [1, 2, 3] -> 第 2 大 x = 2 -> p = 64^2 % MOD = 4096
+// 返回 [64, 4096]
+// 【复杂度分析】
+// 时间复杂度：O((n + m) log(n + m) + m log V)，其中 n 为初始数组长度，m 为查询数，V 为元素值域。
+// 空间复杂度：O(n + m)，用于维护有序容器。
+//
+// 【语言实现说明】
+// 本实现使用 GNU PBDS 红黑树（ordered_multiset），以 pair<值, 自增编号> 去重支持重复元素，并用 find_by_order 与手写快速幂完成更新。
+// ============================================================================
+// clang-format on
+
 #include <ext/pb_ds/assoc_container.hpp>
 #include <ext/pb_ds/tree_policy.hpp>
 #include <vector>
@@ -22,6 +43,7 @@ public:
 
         int next_id = nums.size();
 
+        // 快速幂计算 base^exp % mod
         auto mod_pow = [&](long long base, long long exp) -> long long {
             long long result = 1;
             base %= mod;
@@ -37,8 +59,10 @@ public:
             int val = query[0];
             int k = query[1];
 
+            // 附加唯一自增编号以在红黑树中支持重复值
             sl.insert({val, next_id++});
 
+            // 按升序下标 size - k 定位第 k 大元素
             auto it = sl.find_by_order(sl.size() - k);
             int kth_largest = it->first;
 

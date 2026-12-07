@@ -1,3 +1,20 @@
+// clang-format off
+// ============================================================================
+// 3292. 形成目标字符串需要的最少字符串数 II - 方法一：字符串哈希 + 二分查找 + 贪心
+// 【算法思路】
+// 数据规模扩大至 5*10^4，O(n^2) 的字典树 DP 会超时。预处理 target 的前缀滚动哈希，并将 words 所有前缀的哈希值按长度分组存入哈希集合数组 s[len]。
+// 对每个起点 i，能匹配的最长有效前缀长度 dist 具有单调性，可通过二分查找 O(log m) 求出；随后问题转化为「跳跃游戏 II」：维护当前段边界 last 与最远可达位置 mx，到达 last 时贪心步数加一并推进边界。
+// 【图示推演】
+// target = 「aabcdabc」, n = 8
+// 二分求各位置最长匹配 dist: i=0 -> dist=2 (可达 2), i=2 -> dist=3 (可达 5), i=5 -> dist=3 (可达 8)
+// 跳跃过程: last=0, mx=0 -> i=0: mx=2, i==last -> last=2, ans=1
+//           i=2: mx=5, i==last -> last=5, ans=2 -> i=5: mx=8, i==last -> last=8, ans=3
+// 【复杂度分析】
+// 时间复杂度：O(L + n log m)，其中 L 为 words 总长度，n = len(target)，m 为 words 中最长单词长度。
+// 空间复杂度：O(L + n)，用于存储前缀哈希集合与 target 的哈希数组。
+// ============================================================================
+// clang-format on
+
 class Hashing {
     private final long[] p;
     private final long[] h;
@@ -15,6 +32,7 @@ class Hashing {
         }
     }
 
+    // O(1) 查询 1-indexed 区间 [l, r] 的子串哈希值
     public long query(int l, int r) {
         return (h[r] - h[l - 1] * p[r - l + 1] % mod + mod) % mod;
     }
@@ -30,6 +48,7 @@ class Solution {
         int m = Arrays.stream(words).mapToInt(String::length).max().orElse(0);
         s = new Set[m + 1];
         Arrays.setAll(s, k -> new HashSet<>());
+        // 按前缀长度分组记录 words 所有前缀的哈希集合
         for (String w : words) {
             long h = 0;
             for (int j = 0; j < w.length(); j++) {
@@ -45,6 +64,7 @@ class Solution {
         for (int i = 0; i < n; i++) {
             int dist = f(i, n, m);
             mx = Math.max(mx, i + dist);
+            // 贪心跳跃：到达当前边界 last 时段数加一并更新边界为 mx
             if (i == last) {
                 if (i == mx) {
                     return -1;
@@ -56,6 +76,7 @@ class Solution {
         return ans;
     }
 
+    // 二分查找从 i 开始的最长有效前缀长度
     private int f(int i, int n, int m) {
         int l = 0, r = Math.min(n - i, m);
         while (l < r) {

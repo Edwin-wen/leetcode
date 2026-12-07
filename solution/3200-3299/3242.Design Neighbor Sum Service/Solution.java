@@ -1,6 +1,23 @@
+// clang-format off
+// ============================================================================
+// 3242. 设计相邻元素求和服务 - 方法一：哈希表
+// 【算法思路】
+// 由于网格中元素互不相同，初始化时遍历 grid，用哈希表 d 记录每个值对应的坐标 (i, j)。
+// 将上下左右四方向与对角线四方向分别压缩存储在 dirs[0] 和 dirs[1] 中，查询时 O(1) 取出坐标并遍历对应 4 个方向的合法邻居累加求和。
+// 【图示推演】
+// grid = [[0,1,2],[3,4,5],[6,7,8]]
+// 哈希表 d: 4 -> (1, 1)
+// adjacentSum(4): 方向 dirs[0] (-1,0),(0,1),(1,0),(0,-1) -> 1+5+7+3 = 16
+// diagonalSum(4): 方向 dirs[1] (-1,1),(1,1),(1,-1),(-1,-1) -> 2+8+6+0 = 16
+// 【复杂度分析】
+// 初始化时间复杂度 O(mn)，单次查询时间复杂度 O(1)，空间复杂度 O(mn)。
+// ============================================================================
+// clang-format on
+
 class NeighborSum {
     private int[][] grid;
     private final Map<Integer, int[]> d = new HashMap<>();
+    // dirs[0] 表示上下左右四方向，dirs[1] 表示四条对角线方向
     private final int[][] dirs = {{-1, 0, 1, 0, -1}, {-1, 1, 1, -1, -1}};
 
     public NeighborSum(int[][] grid) {
@@ -8,6 +25,7 @@ class NeighborSum {
         int m = grid.length, n = grid[0].length;
         for (int i = 0; i < m; ++i) {
             for (int j = 0; j < n; ++j) {
+                // 预处理每个网格值到其坐标 (i, j) 的映射
                 d.put(grid[i][j], new int[] {i, j});
             }
         }
@@ -26,6 +44,7 @@ class NeighborSum {
         int s = 0;
         for (int q = 0; q < 4; ++q) {
             int x = p[0] + dirs[k][q], y = p[1] + dirs[k][q + 1];
+            // 边界检查后累加合法邻居的值
             if (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
                 s += grid[x][y];
             }

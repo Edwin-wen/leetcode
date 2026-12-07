@@ -1,3 +1,21 @@
+// clang-format off
+// ============================================================================
+// 3213. 最小代价构造字符串 - 方法一：字符串哈希 + 动态规划 + 枚举长度
+// 【算法思路】
+// 设 f[i] 表示构造 target 前 i 个字符的最小代价，初始 f[0] = 0，其余为无穷大。
+// 由于所有单词长度总和 L <= 5*10^4，不同的单词长度种类至多 O(sqrt(L)) 种。
+// 预处理 target 的多项式前缀哈希以及「单词哈希值 -> 最小代价」映射表，DP 时对每个位置 i 仅枚举有序去重后的单词长度 j，O(1) 查询 target[i-j+1..i] 的哈希值并执行转移 f[i] = min(f[i], f[i-j] + d[hash])。
+// 【图示推演】
+// 以 target = 「abcdef」, words = [「abc」,「d」,「ef」], costs = [1,1,5] 为例：
+// 去重长度集合 ss = {1, 2, 3}，初始 f[0] = 0
+// i=3: 枚举 j=3, 「abc」命中 -> f[3] = f[0] + 1 = 1
+// i=4: 枚举 j=1, 「d」命中 -> f[4] = f[3] + 1 = 2
+// i=6: 枚举 j=2, 「ef」命中 -> f[6] = f[4] + 5 = 7
+// 【复杂度分析】
+// 时间复杂度 O(n * sqrt(L))，空间复杂度 O(n + L)，其中 n 为 target 长度，L 为 words 总长度。
+// ============================================================================
+// clang-format on
+
 class Hashing {
 private:
     vector<long> p, h;
@@ -15,6 +33,7 @@ public:
     }
 
     long query(int l, int r) {
+        // O(1) 计算子串 [l, r] 的多项式哈希值
         return (h[r] - h[l - 1] * p[r - l + 1] % mod + mod) % mod;
     }
 };
@@ -32,6 +51,7 @@ public:
         vector<int> f(n + 1, inf);
         f[0] = 0;
 
+        // 用有序集合去重保存所有出现过的单词长度
         set<int> ss;
         for (const string& w : words) {
             ss.insert(w.size());
@@ -43,6 +63,7 @@ public:
             for (char c : words[i]) {
                 x = (x * base + c) % mod;
             }
+            // 同一单词哈希只保留最小代价
             d[x] = d.find(x) == d.end() ? costs[i] : min(d[x], costs[i]);
         }
 
@@ -53,6 +74,7 @@ public:
                 }
                 long x = hashing.query(i - j + 1, i);
                 if (d.contains(x)) {
+                    // 若子串哈希存在则由 f[i - j] 转移更新 f[i]
                     f[i] = min(f[i], f[i - j] + d[x]);
                 }
             }
