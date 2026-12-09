@@ -89,9 +89,15 @@ jobs:
                           header_cols = col_count
                       elif col_count != header_cols:
                           bad_rows.append((mf.name, lineno, col_count, header_cols))
+                  else:
+                      header_cols = None
                   for m in link_re.finditer(line):
                       target = m.group(1)
-                      if target.startswith("http://") or target.startswith("https://"):
+                      if (
+                          target.startswith("http://")
+                          or target.startswith("https://")
+                          or target.startswith("#")
+                      ):
                           continue
                       unquoted = urllib.parse.unquote(target)
                       resolved = (out_dir / unquoted).resolve()

@@ -53,4 +53,4 @@ python scripts/codetop/build_codetop_md.py --cache path/to/cache.json
 - **单公司排序规则**：
   `近1年频度 ↓ → 近半年频度 ↓ → 近3月频度 ↓ → 最近考察时间 ↓ → 总频度 ↓`
 - **输出目录**：
-  生成总览索引 [codetop/README.md](../../codetop/README.md) 及全部 **22** 家公司的独立 `.md` 文件；表格中每道题目均使用相对路径（URL 编码）直接链接至 `../solution/<range>/<id>.<title>/`，并展示难度、近 3 月 / 近半年 / 近 1 年 / 总频度、最近考察时间及可用编程语言。
+  生成总览索引 [codetop/README.md](../../codetop/README.md)、全站跨公司聚合榜单 [codetop/高频题总榜.md](../../codetop/高频题总榜.md)（按近 3 月 / 近半年 / 近 1 年 / 全部时间汇总考察频度，筛选各时间段考得最多的题目）及全部 **22** 家公司的独立 `.md` 文件；表格中每道题目均使用相对路径（URL 编码）直接链接至 `../solution/<range>/<id>.<title>/`，并展示难度、近 3 月 / 近半年 / 近 1 年 / 总频度、最近考察时间及可用编程语言。

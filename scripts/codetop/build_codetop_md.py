@@ -579,6 +579,7 @@ def write_index_markdown(
         "",
         f"- **数据来源**：[CodeTop](https://codetop.cc/home)（采集时间：`{fetched_at}`）",
         f"- **覆盖公司**：共 `{len(summaries_sorted)}` 家公司（已过滤仅保留在本地 `solution/` 目录中存在对应题目的 LeetCode 题目，排除剑指 Offer / 面试题 / 补充题等非 `solution/` 题库条目）",
+        "- **全站高频总榜（不区分公司）**：[高频题总榜.md](./高频题总榜.md)（按近 3 月 / 近半年 / 近 1 年 / 全部时间汇总考察频度，筛选各时间窗口考得最多的题目）",
         "- **单公司题单排序规则**：`近1年频度 ↓ → 近半年频度 ↓ → 近3月频度 ↓ → 最近考察时间 ↓ → 总频度 ↓`",
         "- **总览排序规则**：按 `近1年已匹配考察题数 ↓ → 已匹配总题数 ↓`",
         "",
@@ -596,6 +597,225 @@ def write_index_markdown(
 
     out_path = out_dir / "README.md"
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def aggregate_all_companies(
+    company_rows_list: list[tuple[str, list[dict[str, Any]]]],
+) -> list[dict[str, Any]]:
+    """Aggregate matched problems across all companies by rel_dir."""
+    agg: dict[str, dict[str, Any]] = {}
+
+    for cname, rows in company_rows_list:
+        for row in rows:
+            rel_dir = row["rel_dir"]
+            existing = agg.get(rel_dir)
+            if existing is None:
+                existing = {
+                    "fid_num": row["fid_num"],
+                    "fid_display": row["fid_display"],
+                    "title": row["title"],
+                    "rel_dir": rel_dir,
+                    "diff": row["diff"],
+                    "freq_3m": 0,
+                    "freq_6m": 0,
+                    "freq_12m": 0,
+                    "total_freq": 0,
+                    "last_date": row["last_date"],
+                    "langs": row["langs"],
+                    "companies_3m": set(),
+                    "companies_6m": set(),
+                    "companies_12m": set(),
+                    "companies_all": set(),
+                }
+                agg[rel_dir] = existing
+            else:
+                if existing["diff"] == "-" and row["diff"] != "-":
+                    existing["diff"] = row["diff"]
+                if row["last_date"] > existing["last_date"]:
+                    existing["last_date"] = row["last_date"]
+
+            existing["freq_3m"] += row["freq_3m"]
+            existing["freq_6m"] += row["freq_6m"]
+            existing["freq_12m"] += row["freq_12m"]
+            existing["total_freq"] += row["total_freq"]
+            if row["freq_3m"] > 0:
+                existing["companies_3m"].add(cname)
+            if row["freq_6m"] > 0:
+                existing["companies_6m"].add(cname)
+            if row["freq_12m"] > 0:
+                existing["companies_12m"].add(cname)
+            if row["total_freq"] > 0:
+                existing["companies_all"].add(cname)
+
+    result: list[dict[str, Any]] = []
+    for rec in agg.values():
+        rec["company_cnt_3m"] = len(rec.pop("companies_3m"))
+        rec["company_cnt_6m"] = len(rec.pop("companies_6m"))
+        rec["company_cnt_12m"] = len(rec.pop("companies_12m"))
+        rec["company_cnt_all"] = len(rec.pop("companies_all"))
+        result.append(rec)
+    return result
+
+
+def write_frequency_markdown(
+    out_dir: pathlib.Path,
+    fetched_at: str,
+    company_count: int,
+    aggregated_rows: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Write 高频题总榜.md aggregating frequencies across all companies by time window."""
+    windows = [
+        (
+            "freq_3m",
+            "company_cnt_3m",
+            "近3月",
+            "近 3 个月高频榜",
+            "#近-3-个月高频榜",
+            "近3月频度 ↓ → 近半年频度 ↓ → 近1年频度 ↓ → 总频度 ↓ → 涉及公司数 ↓ → 最近考察时间 ↓",
+            lambda x: (
+                x["freq_3m"],
+                x["freq_6m"],
+                x["freq_12m"],
+                x["total_freq"],
+                x["company_cnt_3m"],
+                x["last_date"],
+                -x["fid_num"],
+            ),
+        ),
+        (
+            "freq_6m",
+            "company_cnt_6m",
+            "近半年",
+            "近半年高频榜",
+            "#近半年高频榜",
+            "近半年频度 ↓ → 近3月频度 ↓ → 近1年频度 ↓ → 总频度 ↓ → 涉及公司数 ↓ → 最近考察时间 ↓",
+            lambda x: (
+                x["freq_6m"],
+                x["freq_3m"],
+                x["freq_12m"],
+                x["total_freq"],
+                x["company_cnt_6m"],
+                x["last_date"],
+                -x["fid_num"],
+            ),
+        ),
+        (
+            "freq_12m",
+            "company_cnt_12m",
+            "近1年",
+            "近 1 年高频榜",
+            "#近-1-年高频榜",
+            "近1年频度 ↓ → 近半年频度 ↓ → 近3月频度 ↓ → 总频度 ↓ → 涉及公司数 ↓ → 最近考察时间 ↓",
+            lambda x: (
+                x["freq_12m"],
+                x["freq_6m"],
+                x["freq_3m"],
+                x["total_freq"],
+                x["company_cnt_12m"],
+                x["last_date"],
+                -x["fid_num"],
+            ),
+        ),
+        (
+            "total_freq",
+            "company_cnt_all",
+            "全部时间",
+            "全部时间高频榜",
+            "#全部时间高频榜",
+            "总频度 ↓ → 近1年频度 ↓ → 近半年频度 ↓ → 近3月频度 ↓ → 涉及公司数 ↓ → 最近考察时间 ↓",
+            lambda x: (
+                x["total_freq"],
+                x["freq_12m"],
+                x["freq_6m"],
+                x["freq_3m"],
+                x["company_cnt_all"],
+                x["last_date"],
+                -x["fid_num"],
+            ),
+        ),
+    ]
+
+    window_results: list[tuple[tuple[Any, ...], list[dict[str, Any]]]] = []
+    window_counts: dict[str, int] = {}
+    for w in windows:
+        freq_key = w[0]
+        sort_key = w[6]
+        rows = sorted(
+            [r for r in aggregated_rows if r[freq_key] > 0],
+            key=sort_key,
+            reverse=True,
+        )
+        window_results.append((w, rows))
+        window_counts[freq_key] = len(rows)
+
+    lines = [
+        "# CodeTop 高频面试题总榜（不区分公司 × solution）",
+        "",
+        "[← 返回公司总览](./README.md)",
+        "",
+        f"- **数据来源**：[CodeTop](https://codetop.cc/home)（采集时间：`{fetched_at}`）",
+        (
+            f"- **统计口径**：不区分公司，汇总全部 `{company_count}` 家公司中已匹配本地 `solution/` 的题目，"
+            f"按题目累加各公司在不同时间窗口内的考察频度（共 `{len(aggregated_rows)}` 道不重复题目）"
+        ),
+        (
+            "- **快速跳转**：[各时间窗口考得最多的题目](#各时间窗口考得最多的题目) · "
+            "[近 3 个月高频榜](#近-3-个月高频榜) · "
+            "[近半年高频榜](#近半年高频榜) · "
+            "[近 1 年高频榜](#近-1-年高频榜) · "
+            "[全部时间高频榜](#全部时间高频榜)"
+        ),
+        "",
+        "## 各时间窗口考得最多的题目",
+        "",
+        "| 时间窗口 | 最高频题目（本地题解目录） | 题号 | 难度 | 窗口考察频度 | 涉及公司数 | 窗口覆盖题数 | 最近考察时间 |",
+        "| --- | --- | ---: | :---: | ---: | ---: | ---: | :---: |",
+    ]
+
+    for w, rows in window_results:
+        freq_key, comp_key, short_label, _, anchor, _, _ = w
+        if not rows:
+            lines.append(
+                f"| [{short_label}]({anchor}) | - | - | - | 0 | 0 | 0 | - |"
+            )
+            continue
+        top = rows[0]
+        url = encode_solution_rel_url(top["rel_dir"])
+        title_esc = md_escape(top["title"])
+        last_date = top["last_date"] or "-"
+        lines.append(
+            f"| [{short_label}]({anchor}) | [{title_esc}]({url}) | {top['fid_display']} | {top['diff']} | "
+            f"{top[freq_key]} | {top[comp_key]} | {len(rows)} | {last_date} |"
+        )
+
+    for w, rows in window_results:
+        freq_key, comp_key, short_label, heading, _, rule_desc, _ = w
+        lines.extend(
+            [
+                "",
+                f"## {heading}",
+                "",
+                f"- **覆盖题数**：`{len(rows)}` 题（仅包含{short_label}至少被考察过 1 次的题目）",
+                f"- **排序规则**：`{rule_desc}`",
+                "",
+                "| 排名 | 题号 | 题目（本地题解目录） | 难度 | 近3月 | 近半年 | 近1年 | 总频度 | 涉及公司数 | 最近考察时间 | 可用语言 |",
+                "| ---: | ---: | --- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |",
+            ]
+        )
+        for idx, row in enumerate(rows, start=1):
+            url = encode_solution_rel_url(row["rel_dir"])
+            title_esc = md_escape(row["title"])
+            langs_str = md_escape(", ".join(row["langs"]))
+            last_date = row["last_date"] or "-"
+            lines.append(
+                f"| {idx} | {row['fid_display']} | [{title_esc}]({url}) | {row['diff']} | "
+                f"{row['freq_3m']} | {row['freq_6m']} | {row['freq_12m']} | {row['total_freq']} | "
+                f"{row[comp_key]} | {last_date} | {langs_str} |"
+            )
+
+    out_path = out_dir / "高频题总榜.md"
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return window_counts
 
 
 def main() -> None:
@@ -623,6 +843,7 @@ def main() -> None:
 
     CODETOP_OUT_DIR.mkdir(parents=True, exist_ok=True)
     summaries: list[dict[str, Any]] = []
+    company_rows_list: list[tuple[str, list[dict[str, Any]]]] = []
     unmatched_total = 0
     unmatched_numeric_samples: list[tuple[str, dict[str, Any]]] = []
 
@@ -633,6 +854,7 @@ def main() -> None:
                 f"Company name contains invalid Windows filename character: {cname!r}"
             )
         matched_rows, unmatched = match_and_sort_company(comp, by_slug, by_fid4)
+        company_rows_list.append((cname, matched_rows))
         unmatched_total += len(unmatched)
         for um in unmatched:
             fid = str(um.get("fid") or "").strip()
@@ -653,9 +875,22 @@ def main() -> None:
             f"unmatched={len(unmatched)})"
         )
 
+    aggregated_rows = aggregate_all_companies(company_rows_list)
+    freq_counts = write_frequency_markdown(
+        CODETOP_OUT_DIR,
+        fetched_at,
+        len(summaries),
+        aggregated_rows,
+    )
+    print(
+        f"Generated 高频题总榜.md: unique={len(aggregated_rows)} "
+        f"(3m={freq_counts['freq_3m']}, 6m={freq_counts['freq_6m']}, "
+        f"12m={freq_counts['freq_12m']}, all={freq_counts['total_freq']})"
+    )
+
     write_index_markdown(CODETOP_OUT_DIR, fetched_at, summaries)
     print(
-        f"\nDone! Generated {len(summaries)} company files + README.md in {CODETOP_OUT_DIR}"
+        f"\nDone! Generated {len(summaries)} company files + 高频题总榜.md + README.md in {CODETOP_OUT_DIR}"
     )
     print(f"Total unmatched rows across all companies: {unmatched_total}")
     print(
