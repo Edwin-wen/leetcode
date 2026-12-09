@@ -1,0 +1,132 @@
+name: Update CodeTop Index
+
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'Re-fetch latest data from CodeTop (uncheck to rebuild from cached codetop_raw.json)'
+        required: false
+        type: boolean
+        default: true
+      commit_changes:
+        description: 'Commit and push updated codetop/ Markdown files and raw cache'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          pin="$(grep '^requests==' requirements.txt || true)"
+          if [ -z "$pin" ]; then
+            pin="requests"
+          fi
+          python -m pip install "$pin"
+
+      - name: Generate CodeTop Markdown files
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.refresh }}" = "true" ]; then
+            python -u scripts/codetop/build_codetop_md.py --refresh
+          else
+            python -u scripts/codetop/build_codetop_md.py
+          fi
+
+      - name: Verify generated Markdown links
+        run: |
+          set -euo pipefail
+          python - <<'EOF'
+          import pathlib
+          import re
+          import urllib.parse
+
+          out_dir = pathlib.Path("codetop")
+          readme = out_dir / "README.md"
+          assert readme.is_file(), "Missing codetop/README.md"
+
+          md_files = sorted(out_dir.glob("*.md"))
+          assert len(md_files) >= 2, f"Expected README.md + company files, found {len(md_files)}"
+
+          link_re = re.compile(r"\]\(([^)]+)\)")
+          sol_links = 0
+          md_links = 0
+          broken_links = []
+          bad_rows = []
+
+          for mf in md_files:
+              text = mf.read_text(encoding="utf-8")
+              assert text.strip(), f"Empty file: {mf}"
+              header_cols = None
+              for lineno, line in enumerate(text.splitlines(), start=1):
+                  if line.startswith("|"):
+                      cleaned = line.replace("\\|", "  ")
+                      col_count = len(cleaned.strip().strip("|").split("|"))
+                      if header_cols is None:
+                          header_cols = col_count
+                      elif col_count != header_cols:
+                          bad_rows.append((mf.name, lineno, col_count, header_cols))
+                  for m in link_re.finditer(line):
+                      target = m.group(1)
+                      if target.startswith("http://") or target.startswith("https://"):
+                          continue
+                      unquoted = urllib.parse.unquote(target)
+                      resolved = (out_dir / unquoted).resolve()
+                      if target.startswith("../solution/"):
+                          sol_links += 1
+                          if not resolved.is_dir():
+                              broken_links.append((mf.name, lineno, target))
+                      elif target.startswith("./"):
+                          md_links += 1
+                          if not resolved.is_file():
+                              broken_links.append((mf.name, lineno, target))
+                      else:
+                          broken_links.append((mf.name, lineno, target))
+
+          print(f"Verified files={len(md_files)}, solution_links={sol_links}, md_links={md_links}")
+          assert not broken_links, f"Broken links: {broken_links[:10]}"
+          assert not bad_rows, f"Malformed table rows: {bad_rows[:10]}"
+          EOF
+
+      - name: Publish workflow summary
+        run: |
+          set -euo pipefail
+          cat codetop/README.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit and push changes
+        if: ${{ inputs.commit_changes }}
+        run: |
+          set -euo pipefail
+          git config core.quotepath false
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add codetop/ scripts/codetop/codetop_raw.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(codetop): update interview problem index"
+          git push
